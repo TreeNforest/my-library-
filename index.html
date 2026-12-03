@@ -904,11 +904,14 @@
   .drama-meta { font-size: 0.75rem; color: var(--text3); margin-bottom: 6px; }
   .drama-status-unwatched { background: #e8e4de; color: #7a7068; }
   .drama-status-wantwatch { background: #ede2ea; color: #8a5a7a; }
+  .drama-status-upcoming  { background: #f0e6d2; color: #94703c; }
   .drama-status-watching  { background: #dde8dd; color: #4a7a4a; }
   .drama-status-done      { background: #dde4ed; color: #4a6080; }
   .drama-status-dropped   { background: #eddde0; color: #8a4a52; }
   [data-theme="dark"] .drama-status-unwatched { background: #3a3630; color: #a89e92; }
   [data-theme="dark"] .drama-status-wantwatch { background: #3a2e38; color: #c090b0; }
+  [data-theme="dark"] .drama-status-upcoming  { background: #3a3224; color: #d0a868; }
+  [data-theme="night"] .drama-status-upcoming, [data-theme="dusk"] .drama-status-upcoming, [data-theme="latte"] .drama-status-upcoming { background: #3a3224; color: #d0a868; }
   [data-theme="dark"] .drama-status-watching  { background: #2d3d2d; color: #7aaa7a; }
   [data-theme="dark"] .drama-status-done      { background: #2a3040; color: #7a9aaa; }
   [data-theme="dark"] .drama-status-dropped   { background: #3d2a2e; color: #aa7a82; }
@@ -1032,6 +1035,70 @@
   .album-viewer-edit .form-input { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.25); }
   .album-viewer-edit .album-chip { color: #fff; border-color: rgba(255,255,255,0.35); }
   .album-viewer-edit .album-chip.active { background: var(--accent); border-color: var(--accent); }
+
+
+  /* ── Poster peek (press to see title) ── */
+  .poster-card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .poster-peek {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 8px 9px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85)); color: #fff; text-align: left;
+    opacity: 0; transform: translateY(6px); transition: opacity 0.15s ease, transform 0.15s ease; pointer-events: none;
+  }
+  .poster-peek .poster-caption-title { font-size: 0.8rem; }
+  .poster-peek .poster-caption-sub { font-size: 0.65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .poster-card.peek .poster-peek { opacity: 1; transform: none; }
+  .poster-card.peek .poster-ribbon { opacity: 0; }
+  @media (hover: hover) { .poster-card:hover .poster-peek { opacity: 1; transform: none; } .poster-card:hover .poster-ribbon { opacity: 0; } }
+  .poster-ribbon { transition: opacity 0.15s ease; }
+  .poster-ribbon.upcoming { background: #b88a48; }
+
+  /* ── Alias input / cover manager ── */
+  .alias-input input { min-width: 140px; }
+  .cover-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cover-tile { position: relative; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--bg3); }
+  .cover-tile.main { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cover-tile-img { width: 100%; height: 100%; padding: 0; border: none; background: none; cursor: pointer; display: block; }
+  .cover-tile-img:disabled { cursor: default; }
+  .cover-tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-tile-badge {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; text-align: center;
+    background: var(--accent); color: #fff; font-size: 0.62rem;
+  }
+  .cover-tile-x {
+    position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(0,0,0,0.55); color: #fff; font-size: 0.65rem; display: flex; align-items: center; justify-content: center;
+  }
+  .cover-tile.add {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    border: 2px dashed var(--border); background: transparent; color: var(--text3); font-size: 0.7rem;
+  }
+  .cover-tile.add i { font-size: 1.4rem; }
+  .cover-tile.add input { display: none; }
+
+  /* ── Random pick ── */
+  .dice-btn {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-family: inherit;
+    padding: 5px 12px; border-radius: 16px; border: 1px solid var(--accent);
+    background: transparent; color: var(--accent); font-size: 0.8rem;
+  }
+  .dice-btn i { font-size: 1.05rem; transition: transform 0.25s ease; }
+  .dice-btn:active i { transform: rotate(90deg); }
+  .dice-stage { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 6px; }
+  .dice-poster {
+    position: relative; flex: 0 0 120px; aspect-ratio: 2/3; border-radius: 8px; overflow: hidden;
+    background: linear-gradient(160deg, var(--bg3), var(--bg2)); box-shadow: 0 6px 18px var(--shadow2);
+  }
+  .dice-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dice-stage.rolling .dice-poster { filter: saturate(0.85); }
+  .dice-stage.landed .dice-poster { animation: diceLand 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+  @keyframes diceLand { from { transform: scale(0.92) rotate(-2deg); } to { transform: none; } }
+  .dice-info { flex: 1; min-width: 0; padding-top: 4px; }
+  .dice-title { font-size: 1.2rem; font-weight: 500; line-height: 1.35; color: var(--text); }
+  .dice-sub { font-size: 0.8rem; color: var(--text3); margin-top: 2px; }
+  .dice-meta { font-size: 0.8rem; color: var(--text2); margin-top: 8px; line-height: 1.5; }
+  .dice-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .dice-actions { flex-wrap: wrap; }
+  @media (prefers-reduced-motion: reduce) { .dice-stage.landed .dice-poster { animation: none; } .dice-btn i { transition: none; } }
 
   /* ── Drama poster view (Netflix-style rows) ── */
   .poster-view { animation: fadeIn 0.4s ease; }
@@ -1289,6 +1356,7 @@
   .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .filter-chip.active-status-unwatched { background: #e8e4de; border-color: #c8b8a8; color: #7a7068; }
   .filter-chip.active-status-wantwatch { background: #a86a90; border-color: #a86a90; color: #fff; }
+  .filter-chip.active-status-upcoming  { background: #b88a48; border-color: #b88a48; color: #fff; }
   .filter-chip.active-status-watching  { background: #4a8c6a; border-color: #4a8c6a; color: #fff; }
   .filter-chip.active-status-done      { background: #4a6080; border-color: #4a6080; color: #fff; }
   .filter-chip.active-status-dropped   { background: #8a4a52; border-color: #8a4a52; color: #fff; }
@@ -1845,6 +1913,46 @@
   .autocomplete-item mark {
     background: none; color: var(--accent); font-weight: 500;
   }
+
+
+  /* ── Tag input / quick picks ── */
+  .tag-field { position: relative; min-width: 0; }
+  .tag-input {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    min-height: 44px; padding: 6px 8px; cursor: text;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    transition: border-color var(--trans), background var(--trans);
+  }
+  .tag-input.focused { border-color: var(--accent); background: var(--bg); }
+  .tag-input input {
+    flex: 1; min-width: 90px; border: none; outline: none; background: transparent;
+    color: var(--text); font-family: inherit; font-size: 0.9rem; padding: 4px 2px;
+  }
+  .tag-pill {
+    display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
+    padding: 3px 4px 3px 10px; border-radius: 14px;
+    background: var(--bg3); color: var(--text); font-size: 0.82rem; line-height: 1.3;
+  }
+  .tag-pill-x {
+    width: 22px; height: 22px; border: none; background: none; cursor: pointer; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--text3); font-size: 0.7rem;
+  }
+  .tag-pill-x:hover { background: var(--border); color: var(--text); }
+  .tag-add-btn {
+    border: none; background: var(--accent); color: #fff; border-radius: 12px; cursor: pointer;
+    padding: 3px 10px; font-size: 0.76rem; font-family: inherit; flex-shrink: 0;
+  }
+  .tag-suggest { top: auto; margin-top: 4px; }
+  .tag-suggest-new { color: var(--accent); }
+  .quick-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .quick-pick {
+    padding: 3px 11px; border-radius: 14px; cursor: pointer; font-family: inherit; font-size: 0.78rem;
+    border: 1px dashed var(--border); background: transparent; color: var(--text2);
+    transition: background var(--trans), border-color var(--trans), color var(--trans);
+  }
+  .quick-pick.on { border-style: solid; border-color: var(--accent); background: var(--accent); color: #fff; }
+  .quick-pick.more { border-style: solid; color: var(--text3); }
+  .quick-pick:focus-visible, .tag-pill-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* ── ISBN lookup ── */
   .isbn-row { display: flex; gap: 8px; }
@@ -3160,6 +3268,7 @@ function Lightbox({ src, onClose }) {
 const DRAMA_STATUS = {
   unwatched: { label: '未看', cls: 'drama-status-unwatched', icon: 'video' },
   wantwatch: { label: '想看', cls: 'drama-status-wantwatch', icon: 'list-heart' },
+  upcoming:  { label: '待上映', cls: 'drama-status-upcoming', icon: 'hourglass-medium' },
   watching:  { label: '在看', cls: 'drama-status-watching',  icon: 'television-simple' },
   done:      { label: '看完', cls: 'drama-status-done',      icon: 'check-circle' },
   dropped:   { label: '棄追', cls: 'drama-status-dropped',   icon: 'prohibit' },
@@ -3365,6 +3474,267 @@ function MultiAutocompleteInput({ value, onChange, suggestions, placeholder, cla
   );
 }
 
+/* ── 多張海報：每次打開 app 隨機換一張（同一次使用中保持不變） ── */
+const COVER_SEED = Math.floor(Math.random() * 1e9);
+const dramaCovers = item => [item?.coverUrl, ...(item?.extraCovers || [])].filter(Boolean);
+const dramaCover = item => {
+  const all = dramaCovers(item);
+  if (all.length < 2) return all[0] || '';
+  let h = COVER_SEED;
+  for (const ch of String(item.id || item.title || '')) h = (Math.imul(h ^ ch.charCodeAt(0), 2654435761)) >>> 0;
+  return all[h % all.length];
+};
+const dramaAliases = item => (Array.isArray(item?.aliases) && item.aliases.length ? item.aliases : (item?.subtitle ? [item.subtitle] : []));
+
+/* ── 別名輸入：可以有好幾個，只用 Enter／「加入」分隔（片名裡可能有逗號） ── */
+function AliasInput({ values, onChange, placeholder }) {
+  const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef(null);
+  const add = () => {
+    const t = text.trim();
+    if (t && !values.includes(t)) onChange([...values, t]);
+    setText('');
+  };
+  return React.createElement('div', {
+    className: 'tag-input alias-input' + (focused ? ' focused' : ''),
+    onClick: () => inputRef.current && inputRef.current.focus()
+  },
+    values.map((t, i) => React.createElement('span', { key: t, className: 'tag-pill' },
+      t,
+      React.createElement('button', {
+        type: 'button', className: 'tag-pill-x', 'aria-label': '移除 ' + t,
+        onClick: e => { e.stopPropagation(); onChange(values.filter((_, j) => j !== i)); }
+      }, React.createElement('i', { className: 'ph-bold ph-x' }))
+    )),
+    React.createElement('input', {
+      ref: inputRef, value: text, enterKeyHint: 'done',
+      placeholder: values.length ? '再加一個…' : placeholder,
+      onChange: e => setText(e.target.value),
+      onKeyDown: e => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') { e.preventDefault(); add(); }
+        else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1));
+      },
+      onFocus: () => setFocused(true),
+      onBlur: () => { setFocused(false); add(); }
+    }),
+    text.trim() && React.createElement('button', {
+      type: 'button', className: 'tag-add-btn', onMouseDown: e => e.preventDefault(), onClick: add
+    }, '加入')
+  );
+}
+
+/* ── 海報管理：第一張是主海報，點一下其他張可設為主海報 ── */
+function CoverManager({ covers, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const MAX = 8;
+  const addFiles = async e => {
+    const files = [...e.target.files].slice(0, MAX - covers.length);
+    e.target.value = '';
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      const out = [];
+      for (const f of files) { try { out.push(await compressImage(f)); } catch (err) { console.error(err); } }
+      onChange([...covers, ...out]);
+    } finally { setBusy(false); }
+  };
+  return React.createElement('div', null,
+    React.createElement('div', { className: 'cover-grid' },
+      covers.map((c, i) => React.createElement('div', { key: i + c.slice(-24), className: 'cover-tile' + (i === 0 ? ' main' : '') },
+        React.createElement('button', {
+          type: 'button', className: 'cover-tile-img', disabled: i === 0,
+          onClick: () => onChange([c, ...covers.filter((_, j) => j !== i)]),
+          'aria-label': i === 0 ? '主海報' : '設為主海報'
+        }, React.createElement('img', { src: c, alt: '' })),
+        i === 0 && React.createElement('span', { className: 'cover-tile-badge' }, '主海報'),
+        React.createElement('button', {
+          type: 'button', className: 'cover-tile-x', 'aria-label': '刪除這張海報',
+          onClick: () => onChange(covers.filter((_, j) => j !== i))
+        }, React.createElement('i', { className: 'ph-bold ph-x' }))
+      )),
+      covers.length < MAX && React.createElement('label', { className: 'cover-tile add' },
+        React.createElement('input', { type: 'file', accept: 'image/*', multiple: true, onChange: addFiles, disabled: busy }),
+        React.createElement('i', { className: 'ph-duotone ' + (busy ? 'ph-spinner' : 'ph-plus') }),
+        React.createElement('span', null, busy ? '處理中' : covers.length ? '再加一張' : '上傳海報')
+      )
+    ),
+    covers.length > 1 && React.createElement('div', { className: 'settings-hint', style: { margin: '8px 0 0' } },
+      '有多張海報時，每次打開 app 會隨機換一張顯示。點一下其他張可以設為主海報。')
+  );
+}
+
+/* ── 隨機抽一部沒看過的劇 ── */
+function RandomPickModal({ pool, onClose, onOpen, onStart }) {
+  const [current, setCurrent] = useState(null);
+  const [rolling, setRolling] = useState(false);
+  const lastRef = useRef(null);
+  const timers = useRef([]);
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const roll = () => {
+    if (!pool.length) return;
+    timers.current.forEach(clearTimeout); timers.current = [];
+    const choices = pool.length > 1 ? pool.filter(d => d.id !== lastRef.current) : pool;
+    const final = choices[Math.floor(Math.random() * choices.length)];
+    lastRef.current = final.id;
+    if (reduce || pool.length === 1) { setCurrent(final); setRolling(false); return; }
+    setRolling(true);
+    // 像拉霸一樣先快後慢地換幾張，最後停在抽中的那部
+    let t = 0;
+    const steps = 14;
+    for (let i = 0; i < steps; i++) {
+      t += 45 + i * i * 2.2;
+      const last = i === steps - 1;
+      timers.current.push(setTimeout(() => {
+        setCurrent(last ? final : pool[Math.floor(Math.random() * pool.length)]);
+        if (last) setRolling(false);
+      }, t));
+    }
+  };
+  useEffect(() => { roll(); return () => timers.current.forEach(clearTimeout); }, []);
+
+  const cover = current && dramaCover(current);
+  return React.createElement('div', { className: 'modal-overlay', style: { zIndex: 300 }, onClick: e => e.target === e.currentTarget && onClose() },
+    React.createElement('div', { className: 'modal dice-modal', role: 'dialog', 'aria-label': '隨機抽一部' },
+      React.createElement('div', { className: 'modal-header' },
+        React.createElement('span', { className: 'modal-title' }, React.createElement('i', { className: 'ph-duotone ph-dice-five', style: { marginRight: '6px', verticalAlign: '-2px' } }), '今天看這部？'),
+        React.createElement('button', { className: 'modal-close', onClick: onClose }, '✕')
+      ),
+      React.createElement('div', { className: 'settings-hint', style: { margin: '0 0 12px' } }, `從 ${pool.length} 部還沒看過的劇裡抽（會套用目前的篩選）`),
+      current && React.createElement('div', { className: 'dice-stage' + (rolling ? ' rolling' : ' landed') },
+        React.createElement('div', { className: 'dice-poster' },
+          cover ? React.createElement('img', { src: cover, alt: '' })
+                : React.createElement('div', { className: 'poster-ph' }, React.createElement('i', { className: 'ph-duotone ph-film-slate' }))
+        ),
+        React.createElement('div', { className: 'dice-info', 'aria-live': 'polite' },
+          React.createElement('div', { className: 'dice-title' }, current.title),
+          !rolling && dramaAliases(current)[0] && React.createElement('div', { className: 'dice-sub' }, dramaAliases(current)[0]),
+          !rolling && React.createElement('div', { className: 'dice-meta' },
+            [current.type, current.year, current.platform, current.totalEps && `${current.totalEps} 集`].filter(Boolean).join('・')),
+          !rolling && current.genre && React.createElement('div', { className: 'dice-tags' },
+            splitTags(current.genre).slice(0, 4).map(g => React.createElement('span', { key: g, className: 'tag' }, g)))
+        )
+      ),
+      React.createElement('div', { className: 'form-actions dice-actions' },
+        React.createElement('button', { className: 'btn-secondary', onClick: roll, disabled: rolling || pool.length < 2 },
+          React.createElement('i', { className: 'ph-duotone ph-arrows-clockwise', style: { marginRight: '4px', verticalAlign: '-2px' } }), '再抽一次'),
+        React.createElement('button', { className: 'btn-secondary', onClick: () => onOpen(current), disabled: rolling }, '看詳情'),
+        React.createElement('button', { className: 'btn-primary', onClick: () => onStart(current), disabled: rolling }, '就看這部')
+      )
+    )
+  );
+}
+
+/* ── 標籤式輸入（題材、導演、編劇、演員） ──
+   輸入名字後按 Enter、打逗號／頓號，或點建議就會變成一顆標籤；
+   資料仍存成「A, B, C」字串，和舊資料相容 */
+const TAG_SEP = /[,，、\n]+/;
+const splitTags = v => (v || '').split(TAG_SEP).map(t => t.trim()).filter(Boolean);
+// 依出現次數排序的既有值（常用的排前面）
+const rankedValues = (list, key, multi) => {
+  const count = {};
+  list.forEach(d => (multi ? splitTags(d[key]) : [String(d[key] || '').trim()].filter(Boolean))
+    .forEach(v => { count[v] = (count[v] || 0) + 1; }));
+  return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, 'zh-Hant'));
+};
+
+function TagInput({ value, onChange, suggestions = [], placeholder, quickPick = false, quickLimit = 14 }) {
+  const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [showAllQuick, setShowAllQuick] = useState(false);
+  const inputRef = useRef(null);
+  const tags = splitTags(value);
+
+  const emit = list => onChange([...new Set(list)].join(', '));
+  const add = raw => {
+    const fresh = splitTags(raw);
+    if (fresh.length) emit([...tags, ...fresh]);
+    setText('');
+  };
+  const remove = t => emit(tags.filter(x => x !== t));
+  const toggle = t => (tags.includes(t) ? remove(t) : emit([...tags, t]));
+
+  const onInput = e => {
+    const v = e.target.value;
+    if (TAG_SEP.test(v)) {                     // 打了逗號：逗號前的都變成標籤
+      const pieces = v.split(TAG_SEP);
+      const rest = pieces.pop();
+      add(pieces.join(','));
+      setText(rest.trimStart());
+    } else setText(v);
+  };
+  const onKeyDown = e => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;   // 注音選字中不處理
+    if (e.key === 'Enter') { e.preventDefault(); if (text.trim()) add(text); }
+    else if (e.key === 'Backspace' && !text && tags.length) remove(tags[tags.length - 1]);
+  };
+
+  const q = text.trim().toLowerCase();
+  const matches = q ? suggestions.filter(s => !tags.includes(s) && s.toLowerCase().includes(q)).slice(0, 8) : [];
+  const exact = suggestions.some(s => s.toLowerCase() === q) || tags.some(s => s.toLowerCase() === q);
+  const quickList = showAllQuick ? suggestions : suggestions.slice(0, quickLimit);
+
+  return React.createElement('div', { className: 'tag-field' },
+    React.createElement('div', {
+      className: 'tag-input' + (focused ? ' focused' : ''),
+      onClick: () => inputRef.current && inputRef.current.focus()
+    },
+      tags.map(t => React.createElement('span', { key: t, className: 'tag-pill' },
+        t,
+        React.createElement('button', {
+          type: 'button', className: 'tag-pill-x', 'aria-label': '移除 ' + t,
+          onClick: e => { e.stopPropagation(); remove(t); }
+        }, React.createElement('i', { className: 'ph-bold ph-x' }))
+      )),
+      React.createElement('input', {
+        ref: inputRef, value: text, enterKeyHint: 'done',
+        placeholder: tags.length ? '' : placeholder,
+        onChange: onInput, onKeyDown,
+        onFocus: () => setFocused(true),
+        onBlur: () => { setFocused(false); if (text.trim()) add(text); }
+      }),
+      text.trim() && React.createElement('button', {
+        type: 'button', className: 'tag-add-btn',
+        onMouseDown: e => e.preventDefault(), onClick: () => add(text)
+      }, '加入')
+    ),
+    focused && q && (matches.length > 0 || !exact) && React.createElement('div', { className: 'autocomplete-list tag-suggest' },
+      matches.map(s => React.createElement('div', {
+        key: s, className: 'autocomplete-item',
+        onMouseDown: e => { e.preventDefault(); add(s); }
+      }, s)),
+      !exact && React.createElement('div', {
+        className: 'autocomplete-item tag-suggest-new',
+        onMouseDown: e => { e.preventDefault(); add(text); }
+      }, React.createElement('i', { className: 'ph-duotone ph-plus' }), ` 新增「${text.trim()}」`)
+    ),
+    quickPick && suggestions.length > 0 && React.createElement('div', { className: 'quick-picks' },
+      quickList.map(s => React.createElement('button', {
+        key: s, type: 'button', className: 'quick-pick' + (tags.includes(s) ? ' on' : ''),
+        onClick: () => toggle(s), 'aria-pressed': tags.includes(s)
+      }, s)),
+      suggestions.length > quickLimit && React.createElement('button', {
+        type: 'button', className: 'quick-pick more', onClick: () => setShowAllQuick(v => !v)
+      }, showAllQuick ? '收起' : `更多 ${suggestions.length - quickLimit}`)
+    )
+  );
+}
+
+// 類型（單選）：可以直接打字，下面列出已經用過的類型點一下就填入
+function TypeInput({ value, onChange, suggestions, placeholder }) {
+  return React.createElement('div', { className: 'tag-field' },
+    React.createElement(AutocompleteInput, { value, onChange, suggestions, placeholder }),
+    suggestions.length > 0 && React.createElement('div', { className: 'quick-picks' },
+      suggestions.map(s => React.createElement('button', {
+        key: s, type: 'button', className: 'quick-pick' + (value.trim() === s ? ' on' : ''),
+        onClick: () => onChange(value.trim() === s ? '' : s), 'aria-pressed': value.trim() === s
+      }, s))
+    )
+  );
+}
+
 function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const [form, setForm] = useState({
     title:    item?.title    || '',
@@ -3383,6 +3753,8 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     notes:    item?.notes    || '',
     coverUrl: item?.coverUrl || '',
   });
+  const [aliases, setAliases] = useState(() => dramaAliases(item));
+  const [covers, setCovers] = useState(() => dramaCovers(item));
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(item?.coverUrl || '');
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -3392,12 +3764,12 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const uniqMulti  = key => [...new Set(dramas.flatMap(d =>
     (d[key] || '').split(/[,，]+/).map(v => v.trim()).filter(Boolean)
   ))];
-  const typeSuggest     = uniqSingle('type');
+  const typeSuggest     = rankedValues(dramas, 'type', false);
   const platformSuggest = uniqSingle('platform');
-  const genreSuggest    = uniqMulti('genre');
-  const directorSuggest = uniqMulti('director');
-  const writerSuggest   = uniqMulti('writer');
-  const castSuggest     = uniqMulti('cast');
+  const genreSuggest    = rankedValues(dramas, 'genre', true);
+  const directorSuggest = rankedValues(dramas, 'director', true);
+  const writerSuggest   = rankedValues(dramas, 'writer', true);
+  const castSuggest     = rankedValues(dramas, 'cast', true);
 
   const handleCover = async e => {
     const file = e.target.files[0]; if (!file) return;
@@ -3409,7 +3781,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     if (!form.title.trim()) return;
     setSaving(true);
     try {
-      const data = { ...form, updatedAt: serverTimestamp() };
+      const data = { ...form, aliases, subtitle: aliases.join(' / '), coverUrl: covers[0] || '', extraCovers: covers.slice(1), updatedAt: serverTimestamp() };
       if (!item) data.createdAt = serverTimestamp();
       await onSave(data);
       setSaving(false); onClose();
@@ -3428,16 +3800,16 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
           React.createElement('input', { className: 'form-input', value: form.title, onChange: set('title'), placeholder: '劇名' })
         ),
         React.createElement('div', { className: 'form-group' },
-          React.createElement('label', null, '副標題／原文名'),
-          React.createElement('input', { className: 'form-input', value: form.subtitle, onChange: set('subtitle'), placeholder: '如：이상한 변호사 우영우' })
+          React.createElement('label', null, '別名／原文名（可以好幾個）'),
+          React.createElement(AliasInput, { values: aliases, onChange: setAliases, placeholder: '如：이상한 변호사 우영우，輸入後按 Enter' })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '類型'),
-          React.createElement(AutocompleteInput, { value: form.type, onChange: v => setForm(f => ({ ...f, type: v })), suggestions: typeSuggest, placeholder: '日劇、韓劇、動漫…' })
+          React.createElement(TypeInput, { value: form.type, onChange: v => setForm(f => ({ ...f, type: v })), suggestions: typeSuggest, placeholder: '日劇、韓劇、動漫…' })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '題材'),
-          React.createElement(MultiAutocompleteInput, { value: form.genre, onChange: v => setForm(f => ({ ...f, genre: v })), suggestions: genreSuggest, placeholder: '懸疑, 愛情, 喜劇（逗號分隔）' })
+          React.createElement(TagInput, { value: form.genre, onChange: v => setForm(f => ({ ...f, genre: v })), suggestions: genreSuggest, placeholder: '點下面的題材，或輸入新的', quickPick: true })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '播出年份'),
@@ -3449,15 +3821,15 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '導演／製作公司'),
-          React.createElement(MultiAutocompleteInput, { value: form.director, onChange: v => setForm(f => ({ ...f, director: v })), suggestions: directorSuggest, placeholder: '多人用「, 」區隔' })
+          React.createElement(TagInput, { value: form.director, onChange: v => setForm(f => ({ ...f, director: v })), suggestions: directorSuggest, placeholder: '輸入名字後按 Enter' })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '編劇'),
-          React.createElement(MultiAutocompleteInput, { value: form.writer, onChange: v => setForm(f => ({ ...f, writer: v })), suggestions: writerSuggest, placeholder: '多人用「, 」區隔' })
+          React.createElement(TagInput, { value: form.writer, onChange: v => setForm(f => ({ ...f, writer: v })), suggestions: writerSuggest, placeholder: '輸入名字後按 Enter' })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '演員'),
-          React.createElement(MultiAutocompleteInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '多人用「, 」區隔' }),
+          React.createElement(TagInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '輸入名字後按 Enter' }),
           form.cast.trim() && React.createElement(CastNationEditor, { castStr: form.cast, db })
         ),
         React.createElement('div', { className: 'form-group' },
@@ -3488,13 +3860,8 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
           React.createElement('textarea', { className: 'form-textarea', value: form.notes, onChange: set('notes'), placeholder: '寫下你的感想…', style: { minHeight: '80px' } })
         ),
         React.createElement('div', { className: 'form-group' },
-          React.createElement('label', null, '封面圖片'),
-          React.createElement('div', { className: 'cover-upload' },
-            React.createElement('input', { type: 'file', accept: 'image/*', onChange: handleCover }),
-            React.createElement('div', { className: 'cover-upload-icon' }, '🖼'),
-            React.createElement('div', { className: 'cover-upload-text' }, preview ? '點擊更換圖片' : '點擊上傳封面'),
-            preview && React.createElement('img', { className: 'cover-preview', src: preview, alt: '' })
-          )
+          React.createElement('label', null, '海報'),
+          React.createElement(CoverManager, { covers, onChange: setCovers })
         )
       ),
       React.createElement('div', { className: 'form-actions' },
@@ -4313,6 +4680,7 @@ function DramaAlbum({ dramaId, showToast }) {
 }
 
 function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
+  const heroCover = dramaCover(item);
   const scrollRef = React.useRef(null);
   const [imgOpacity, setImgOpacity] = useState(1);
   const [lightbox, setLightbox] = useState(false);
@@ -4346,10 +4714,10 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
       onScroll: handleScroll
     },
       /* hero image */
-      lightbox && item.coverUrl && React.createElement(Lightbox, { src: item.coverUrl, onClose: () => setLightbox(false) }),
+      lightbox && heroCover && React.createElement(Lightbox, { src: heroCover, onClose: () => setLightbox(false) }),
       React.createElement('div', { className: 'drama-detail-hero' },
-        item.coverUrl
-          ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: item.coverUrl, alt: '', style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
+        heroCover
+          ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: heroCover, alt: '', style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
           : React.createElement('div', { className: 'drama-detail-hero-placeholder' }, '🎬'),
         React.createElement('button', { className: 'drama-detail-close', onClick: onClose }, '✕')
       ),
@@ -4358,7 +4726,7 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
         /* title block */
         React.createElement('div', { className: 'drama-detail-title-block' },
           React.createElement('div', { className: 'detail-title' }, item.title),
-          item.subtitle && React.createElement('div', { style: { fontSize: '0.85rem', color: 'var(--text3)', margin: '4px 0' } }, item.subtitle),
+          dramaAliases(item).map(a => React.createElement('div', { key: a, style: { fontSize: '0.85rem', color: 'var(--text3)', margin: '2px 0' } }, a)),
           React.createElement('div', { style: { margin: '8px 0 4px' } }, React.createElement(DramaStatusBadge, { status: item.status })),
           React.createElement('div', { style: { display: 'flex', justifyContent: 'center', margin: '6px 0' } },
             React.createElement(Stars, { rating: item.rating, size: 'lg' })
@@ -4650,6 +5018,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const [showForm, setShowForm]     = useState(false);
   const [editItem, setEditItem]     = useState(null);
   const [detailItem, setDetailItem] = useState(null);
+  const [diceOpen, setDiceOpen]     = useState(false);
   const [search, setSearch]         = useState('');
   const [typeFilter, setTypeFilter]     = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -4659,7 +5028,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   // 篩選區可收起，記住開關狀態（預設收起）
   const [filtersOpen, setFiltersOpen] = useState(() => readPref('dramaFiltersOpen', '0') === '1');
   const toggleFilters = () => setFiltersOpen(o => { writePref('dramaFiltersOpen', o ? '0' : '1'); return !o; });
-  const STATUS_LABEL = { unwatched: '未看', wantwatch: '想看', watching: '在看', done: '看完', dropped: '棄追' };
+  const STATUS_LABEL = { unwatched: '未看', wantwatch: '想看', upcoming: '待上映', watching: '在看', done: '看完', dropped: '棄追' };
   const activeFilters = [
     statusFilter   !== 'all' && { key: 's', label: STATUS_LABEL[statusFilter] || statusFilter, clear: () => setStatusFilter('all') },
     typeFilter     !== 'all' && { key: 't', label: typeFilter,     clear: () => setTypeFilter('all') },
@@ -4765,7 +5134,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   });
   const filtered = items.filter(i => {
     const q = search.toLowerCase();
-    const matchQ = !q || i.title?.toLowerCase().includes(q) || i.type?.toLowerCase().includes(q) || i.platform?.toLowerCase().includes(q);
+    const matchQ = !q || i.title?.toLowerCase().includes(q) || dramaAliases(i).some(a => a.toLowerCase().includes(q)) || i.type?.toLowerCase().includes(q) || i.platform?.toLowerCase().includes(q);
     const matchType     = typeFilter     === 'all' || i.type?.trim() === typeFilter;
     const matchStatus   = statusFilter   === 'all' || i.status === statusFilter;
     const matchYear     = yearFilter     === 'all' || String(i.year).trim() === yearFilter;
@@ -4774,6 +5143,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     return matchQ && matchType && matchStatus && matchYear && matchPlatform && matchGenre;
   });
 
+  // 隨機抽：未看＋想看（待上映還看不到，先不抽），會套用目前的篩選
+  const dicePool = filtered.filter(i => i.status === 'unwatched' || i.status === 'wantwatch');
   const total    = items.length;
   const done     = items.filter(i => i.status === 'done').length;
   const watching = items.filter(i => i.status === 'watching').length;
@@ -4787,6 +5158,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     add('watching', '繼續觀看', filtered.filter(i => i.status === 'watching'), { size: 'lg', mode: 'progress' });
     add('recent', '最近新增', filtered.slice(0, 20));
     add('want', '我的想看清單', filtered.filter(i => i.status === 'wantwatch'));
+    add('upcoming', '即將上映', filtered.filter(i => i.status === 'upcoming'));
     add('top', '高分珍藏', filtered.filter(i => (i.rating || 0) >= 4).sort((a, b) => (b.rating || 0) - (a.rating || 0)), { size: 'lg', mode: 'score' });
     sortedTypes.forEach(t => add('type-' + t, t, filtered.filter(i => i.type?.trim() === t)));
     add('done', '已看完', filtered.filter(i => i.status === 'done'));
@@ -4797,13 +5169,27 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     const eps = epMap[item.id] ?? 0, totalEps = parseInt(item.totalEps) || 0;
     const pct = totalEps ? Math.min(100, Math.round(eps / totalEps * 100)) : 0;
     const showCaption = size === 'lg';
+    // 按到海報就顯示劇名；按住不放（約半秒）只看劇名，放開不會打開詳情
+    const peekOn = e => {
+      const el = e.currentTarget;
+      el.classList.add('peek'); el.dataset.held = '';
+      clearTimeout(el._peekT); clearTimeout(el._hideT);
+      el._peekT = setTimeout(() => { el.dataset.held = '1'; }, 450);
+    };
+    const peekOff = e => {
+      const el = e.currentTarget;
+      clearTimeout(el._peekT);
+      el._hideT = setTimeout(() => el.classList.remove('peek'), el.dataset.held ? 900 : 250);
+    };
     return React.createElement('button', {
       className: 'poster-card' + (size === 'lg' ? ' lg' : ''),
-      onClick: () => setDetailItem(item),
+      onClick: e => { if (e.currentTarget.dataset.held) { e.currentTarget.dataset.held = ''; return; } setDetailItem(item); },
+      onPointerDown: peekOn, onPointerUp: peekOff, onPointerCancel: peekOff, onPointerLeave: peekOff,
+      onContextMenu: e => e.preventDefault(),
       title: item.title, 'aria-label': item.title
     },
-      item.coverUrl
-        ? React.createElement('img', { src: item.coverUrl, alt: '', loading: 'lazy' })
+      dramaCover(item)
+        ? React.createElement('img', { src: dramaCover(item), alt: '', loading: 'lazy', draggable: false })
         : React.createElement('div', { className: 'poster-ph' },
             React.createElement('i', { className: 'ph-duotone ph-film-slate' }),
             !showCaption && item.title
@@ -4817,7 +5203,14 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
                   totalEps ? `看到第 ${eps} 集・共 ${totalEps} 集` : `看到第 ${eps} 集`)
               : React.createElement('div', { className: 'poster-caption-sub' }, [item.type, item.year].filter(Boolean).join('・'))
           )
-        : item.status === 'watching' && React.createElement('div', { className: 'poster-ribbon' }, '追劇中'),
+        : React.createElement(React.Fragment, null,
+            item.status === 'watching' && React.createElement('div', { className: 'poster-ribbon' }, '追劇中'),
+            item.status === 'upcoming' && React.createElement('div', { className: 'poster-ribbon upcoming' }, '待上映'),
+            dramaCover(item) && React.createElement('div', { className: 'poster-peek', 'aria-hidden': true },
+              React.createElement('div', { className: 'poster-caption-title' }, item.title),
+              dramaAliases(item)[0] && React.createElement('div', { className: 'poster-caption-sub' }, dramaAliases(item)[0])
+            )
+          ),
       mode === 'progress' && totalEps > 0 && React.createElement('div', { className: 'poster-progress' },
         React.createElement('div', { className: 'poster-progress-fill', style: { width: pct + '%' } })
       )
@@ -4841,7 +5234,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const DramaCardGrid = ({ item }) =>
     React.createElement('div', { className: 'drama-card', onClick: () => setDetailItem(item) },
       React.createElement('div', { className: 'drama-cover' },
-        item.coverUrl ? React.createElement('img', { src: item.coverUrl, alt: '' }) : '🎬'
+        dramaCover(item) ? React.createElement('img', { src: dramaCover(item), alt: '' }) : '🎬'
       ),
       React.createElement('div', { className: 'drama-info' },
         React.createElement('div', { className: 'drama-title' }, item.title),
@@ -4855,7 +5248,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const DramaListItem = ({ item }) =>
     React.createElement('div', { className: 'drama-list-item', onClick: () => setDetailItem(item) },
       React.createElement('div', { className: 'drama-list-thumb' },
-        item.coverUrl ? React.createElement('img', { src: item.coverUrl, alt: '' }) : '🎬'
+        dramaCover(item) ? React.createElement('img', { src: dramaCover(item), alt: '' }) : '🎬'
       ),
       React.createElement('div', { className: 'drama-list-meta' },
         React.createElement('div', { className: 'drama-list-title' }, item.title),
@@ -4994,7 +5387,11 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
       !filtersOpen && activeFilters.map(f => React.createElement('button', {
         key: f.key, className: 'filter-active-chip', onClick: f.clear, 'aria-label': '取消篩選 ' + f.label
       }, f.label, React.createElement('i', { className: 'ph-duotone ph-x' }))),
-      activeFilters.length > 1 && React.createElement('button', { className: 'filter-clear-all', onClick: clearFilters }, '全部清除')
+      activeFilters.length > 1 && React.createElement('button', { className: 'filter-clear-all', onClick: clearFilters }, '全部清除'),
+      React.createElement('button', {
+        className: 'dice-btn', onClick: () => dicePool.length ? setDiceOpen(true) : showToast('沒有符合條件、還沒看過的劇'),
+        'aria-label': '隨機抽一部沒看過的劇', title: '隨機抽一部沒看過的劇'
+      }, React.createElement('i', { className: 'ph-duotone ph-dice-five' }), '抽一部')
     ),
     /* filter bar */
     filtersOpen && React.createElement('div', { className: 'filter-bar' },
@@ -5005,6 +5402,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
           { value: 'all',       label: '全部' },
           { value: 'unwatched', label: '未看', icon: 'film-slate' },
           { value: 'wantwatch', label: '想看', icon: 'list-heart' },
+          { value: 'upcoming',  label: '待上映', icon: 'hourglass-medium' },
           { value: 'watching',  label: '在看', icon: 'television-simple' },
           { value: 'done',      label: '看完', icon: 'check-circle' },
           { value: 'dropped',   label: '棄追', icon: 'prohibit' },
@@ -5062,6 +5460,16 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
       onClose: () => setPersonPage(null),
       onDramaClick: d => setDetailItem(d),
       db
+    }),
+    diceOpen && React.createElement(RandomPickModal, {
+      pool: dicePool,
+      onClose: () => setDiceOpen(false),
+      onOpen: d => { setDiceOpen(false); setDetailItem(d); },
+      onStart: async d => {
+        setDiceOpen(false);
+        try { await updateDoc(doc(db, 'dramas', d.id), { status: 'watching' }); showToast(`開始追《${d.title}》！`); }
+        catch (e) { console.error(e); showToast('更新失敗'); }
+      }
     }),
     showForm && React.createElement(DramaForm, {
       item: editItem, dramas: items, onClose: () => { setShowForm(false); setEditItem(null); },
