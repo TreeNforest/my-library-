@@ -1150,6 +1150,7 @@
   }
   .edition-input input::-webkit-outer-spin-button, .edition-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .award-year-select { min-width: 0; }
+  .award-auto-hint { font-size: 0.72rem; color: var(--accent); margin-top: -2px; }
 
   .award-shelf { display: flex; flex-direction: column; gap: 8px; }
   .award-card { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg2); }
@@ -1295,6 +1296,22 @@
   .pp-award-line { font-size: 0.85rem; color: var(--text); line-height: 1.6; padding: 3px 0; display: flex; flex-wrap: wrap; column-gap: 6px; }
   .pp-award-year { color: var(--text2); font-variant-numeric: tabular-nums; }
   .pp-award-cer { color: var(--accent); }
+
+
+  /* ── 詳細頁滿版 ── */
+  .fs-overlay { padding: 0; align-items: stretch; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .fs-overlay > .drama-detail-modal, .fs-overlay > .person-modal {
+    width: 100%; max-width: 760px; height: 100%; max-height: none; margin: 0 auto;
+    border-radius: 0; border: none; animation: fsIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .fs-overlay > .drama-detail-modal { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .fs-overlay .drama-detail-hero { border-radius: 0; padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
+  .fs-overlay .drama-detail-close { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .fs-overlay .pp-hero { padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
+  .fs-overlay .pp-back { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  @keyframes fsIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fs-overlay > * { animation: none !important; } }
 
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2181,6 +2198,14 @@
     display: inline-flex; align-items: center; justify-content: center; color: var(--text3); font-size: 0.7rem;
   }
   .tag-pill-x:hover { background: var(--border); color: var(--text); }
+  .tag-pill.movable { cursor: pointer; }
+  .tag-pill.picked { background: var(--accent); color: #fff; padding-left: 2px; }
+  .tag-pill.picked .tag-pill-x { color: rgba(255,255,255,0.8); }
+  .tag-pill-move {
+    width: 24px; height: 24px; border: none; background: rgba(255,255,255,0.18); color: #fff; cursor: pointer;
+    border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; margin: 0 3px;
+  }
+  .tag-pill-move:disabled { opacity: 0.3; cursor: default; }
   .tag-add-btn {
     border: none; background: var(--accent); color: #fff; border-radius: 12px; cursor: pointer;
     padding: 3px 10px; font-size: 0.76rem; font-family: inherit; flex-shrink: 0;
@@ -3731,6 +3756,13 @@ const AWARD_CEREMONIES = [
   { name: '坎城影展',     region: '國際' }, { name: '威尼斯影展', region: '國際' }, { name: '柏林影展',   region: '國際' },
 ];
 const awardList = item => (Array.isArray(item?.awards) ? item.awards : []);
+// 常見典禮「頒獎年份 − 屆數」的差（例：2024 年是第 61 屆金馬 → 1963）。
+// 只在你還沒填過這個典禮時當參考；你填過的資料會優先拿來推算。
+const AWARD_YEAR_OFFSET = {
+  '金馬獎': 1963, '金鐘獎': 1965, '金曲獎': 1989, '台北電影獎': 1998, '百想藝術大賞': 1964, '青龍電影獎': 1979,
+  '青龍系列大獎': 2021, '釜山影展': 1995, '亞洲電影大獎': 2007, '香港電影金像獎': 1982, '奧斯卡金像獎': 1928,
+  '艾美獎': 1948, '金球獎': 1943, 'BAFTA': 1947, '美國演員獎': 1994, '坎城影展': 1947, '柏林影展': 1950, '威尼斯影展': 1943,
+};
 // 屆數只存數字（editionNo），顯示時自動加「第…屆」；舊資料的 edition 文字照樣能讀
 const awardEditionNo = a => a.editionNo || ((String(a.edition || '').match(/(\d{1,3})\s*屆/) || [])[1] || '');
 const awardYearOf = a => a.awardYear || (/^(19|20)\d{2}$/.test(String(a.edition || '').trim()) ? String(a.edition).trim() : '');
@@ -3778,6 +3810,34 @@ function AwardEditor({ value, onChange, ceremonySuggest = [], peopleSuggest = []
     return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
   };
   const curKey = draft && draft.ceremony.trim() ? ceremonyKey(draft.ceremony) : '';
+  // 年份 ↔ 屆數：先看你填過的同一個典禮，沒有的話用內建的參考值
+  const yearOffset = (() => {
+    if (!curKey) return null;
+    const cnt = {};
+    allPast.filter(a => ceremonyKey(a.ceremony) === curKey).forEach(a => {
+      const y = parseInt(awardYearOf(a)), n = parseInt(awardEditionNo(a));
+      if (y && n) cnt[y - n] = (cnt[y - n] || 0) + 1;
+    });
+    const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (best) return { off: parseInt(best), learned: true };
+    const builtIn = AWARD_YEAR_OFFSET[curKey] ?? AWARD_YEAR_OFFSET[draft.ceremony.trim()];
+    return builtIn ? { off: builtIn, learned: false } : null;
+  })();
+  const setEdition = v => setDraft(d => {
+    const no = v.replace(/\D/g, '');
+    const next = { ...d, editionNo: no };
+    if (yearOffset && no && (!d.awardYear || d._auto === 'year')) { next.awardYear = String(parseInt(no) + yearOffset.off); next._auto = 'year'; }
+    else if (!no && d._auto === 'year') { next.awardYear = ''; next._auto = ''; }
+    else if (d._auto === 'edition') next._auto = '';
+    return next;
+  });
+  const setYear = v => setDraft(d => {
+    const next = { ...d, awardYear: v };
+    if (yearOffset && v && (!d.editionNo || d._auto === 'edition')) { const n = parseInt(v) - yearOffset.off; if (n > 0) { next.editionNo = String(n); next._auto = 'edition'; } }
+    else if (!v && d._auto === 'edition') { next.editionNo = ''; next._auto = ''; }
+    else if (d._auto === 'year') next._auto = '';
+    return next;
+  });
   const sameCeremony = curKey ? rankCats(allPast.filter(a => ceremonyKey(a.ceremony) === curKey)) : [];
   const categoryPool = [...new Set([...sameCeremony, ...rankCats(allPast)])];
   const categoryQuick = (sameCeremony.length ? sameCeremony : rankCats(allPast)).slice(0, 10);
@@ -3789,10 +3849,11 @@ function AwardEditor({ value, onChange, ceremonySuggest = [], peopleSuggest = []
   const save = () => {
     if (!draft.ceremony.trim()) return;
     const no = String(draft.editionNo || '').replace(/\D/g, '');
+    const { _auto, ...rest } = draft;
     const clean = {
-      ...draft, ceremony: draft.ceremony.trim(), editionNo: no, awardYear: draft.awardYear || '',
+      ...rest, ceremony: draft.ceremony.trim(), editionNo: no, awardYear: draft.awardYear || '',
       edition: no ? `第${no}屆` : '',            // 保留文字版，舊畫面也能顯示
-      category: draft.category.trim(), person: draft.person.trim()
+      category: draft.category.trim(), person: splitTags(draft.person).join(', ')
     };
     onChange(editIdx >= 0 ? value.map((a, i) => (i === editIdx ? clean : a)) : [...value, clean]);
     setDraft(null); setEditIdx(-1);
@@ -3805,7 +3866,7 @@ function AwardEditor({ value, onChange, ceremonySuggest = [], peopleSuggest = []
       React.createElement('button', { type: 'button', className: 'award-row-text', onClick: () => open(i) },
         React.createElement('span', { className: 'award-row-main' }, [awardYearOf(a), awardTitle(a)].filter(Boolean).join(' ')),
         React.createElement('span', { className: 'award-row-sub' },
-          [a.result === 'won' ? '得獎' : '入圍', a.category, a.person].filter(Boolean).join('・'))
+          [a.result === 'won' ? '得獎' : '入圍', a.category, splitTags(a.person).join('、')].filter(Boolean).join('・'))
       ),
       React.createElement('button', { type: 'button', className: 'tag-pill-x', 'aria-label': '刪除這個獎項', onClick: () => onChange(value.filter((_, j) => j !== i)) },
         React.createElement('i', { className: 'ph-bold ph-x' }))
@@ -3835,19 +3896,23 @@ function AwardEditor({ value, onChange, ceremonySuggest = [], peopleSuggest = []
               React.createElement('span', null, '第'),
               React.createElement('input', {
                 type: 'number', inputMode: 'numeric', min: 1, value: draft.editionNo, placeholder: '—',
-                onChange: e => setDraft(d => ({ ...d, editionNo: e.target.value.replace(/\D/g, '') })), 'aria-label': '第幾屆'
+                onChange: e => setEdition(e.target.value), 'aria-label': '第幾屆'
               }),
               React.createElement('span', null, '屆')
             ),
             React.createElement('select', {
               className: 'form-input award-year-select', value: draft.awardYear, 'aria-label': '頒獎年份',
-              onChange: e => setDraft(d => ({ ...d, awardYear: e.target.value }))
+              onChange: e => setYear(e.target.value)
             },
               React.createElement('option', { value: '' }, '頒獎年份（選填）'),
               yearOptions.map(y => React.createElement('option', { key: y, value: y }, y + ' 年'))
             )
           ),
-          React.createElement(AutocompleteInput, { value: draft.person, onChange: set('person'), suggestions: peopleSuggest, placeholder: '得主（選填）' }),
+          draft._auto && React.createElement('div', { className: 'award-auto-hint' },
+            React.createElement('i', { className: 'ph-duotone ph-magic-wand' }),
+            draft._auto === 'year' ? ` 已自動帶入頒獎年份` : ` 已自動帶入屆數`,
+            yearOffset && !yearOffset.learned ? '（參考值，不對可以直接改）' : '（依你之前填的推算）'),
+          React.createElement(TagInput, { value: draft.person || '', onChange: v => setDraft(d => ({ ...d, person: v })), suggestions: [...new Set(peopleSuggest)], placeholder: '得主（選填，可以好幾位）', quickPick: true, quickLimit: 12 }),
           React.createElement(AutocompleteInput, { value: draft.category, onChange: set('category'), suggestions: categoryPool, placeholder: '獎項類別，如 最佳女主角' }),
           categoryQuick.length > 0 && React.createElement('div', { className: 'quick-picks', style: { marginTop: 0 } },
             categoryQuick.map(c => React.createElement('button', {
@@ -3887,7 +3952,7 @@ function AwardShelf({ item }) {
           rows.slice().sort((x, y) => (x.result === 'won' ? 0 : 1) - (y.result === 'won' ? 0 : 1)).map((r, i) =>
             React.createElement('div', { key: i, className: 'award-line' },
               React.createElement('span', { className: 'award-result ' + r.result }, r.result === 'won' ? '得獎' : '入圍'),
-              React.createElement('span', null, [r.category, r.person].filter(Boolean).join('・') || '—')
+              React.createElement('span', null, [r.category, splitTags(r.person).join('、')].filter(Boolean).join('・') || '—')
             ))
         );
       })
@@ -4069,7 +4134,8 @@ const rankedValues = (list, key, multi) => {
   return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, 'zh-Hant'));
 };
 
-function TagInput({ value, onChange, suggestions = [], placeholder, quickPick = false, quickLimit = 14 }) {
+function TagInput({ value, onChange, suggestions = [], placeholder, quickPick = false, quickLimit = 14, reorderable = false }) {
+  const [picked, setPicked] = useState(null);   // 排序：點一下標籤選起來，再用箭頭移動
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const [showAllQuick, setShowAllQuick] = useState(false);
@@ -4110,13 +4176,28 @@ function TagInput({ value, onChange, suggestions = [], placeholder, quickPick = 
       className: 'tag-input' + (focused ? ' focused' : ''),
       onClick: () => inputRef.current && inputRef.current.focus()
     },
-      tags.map(t => React.createElement('span', { key: t, className: 'tag-pill' },
-        t,
-        React.createElement('button', {
-          type: 'button', className: 'tag-pill-x', 'aria-label': '移除 ' + t,
-          onClick: e => { e.stopPropagation(); remove(t); }
-        }, React.createElement('i', { className: 'ph-bold ph-x' }))
-      )),
+      tags.map((t, i) => {
+        const sel = reorderable && picked === t;
+        const move = d => e => {
+          e.stopPropagation();
+          const j = i + d; if (j < 0 || j >= tags.length) return;
+          const n = [...tags]; [n[i], n[j]] = [n[j], n[i]]; emit(n);
+        };
+        return React.createElement('span', {
+          key: t, className: 'tag-pill' + (sel ? ' picked' : '') + (reorderable ? ' movable' : ''),
+          onClick: reorderable ? e => { e.stopPropagation(); setPicked(sel ? null : t); } : undefined
+        },
+          sel && React.createElement('button', { type: 'button', className: 'tag-pill-move', disabled: i === 0, onClick: move(-1), 'aria-label': t + '往前' },
+            React.createElement('i', { className: 'ph-bold ph-caret-left' })),
+          t,
+          sel && React.createElement('button', { type: 'button', className: 'tag-pill-move', disabled: i === tags.length - 1, onClick: move(1), 'aria-label': t + '往後' },
+            React.createElement('i', { className: 'ph-bold ph-caret-right' })),
+          React.createElement('button', {
+            type: 'button', className: 'tag-pill-x', 'aria-label': '移除 ' + t,
+            onClick: e => { e.stopPropagation(); if (picked === t) setPicked(null); remove(t); }
+          }, React.createElement('i', { className: 'ph-bold ph-x' }))
+        );
+      }),
       React.createElement('input', {
         ref: inputRef, value: text, enterKeyHint: 'done',
         placeholder: tags.length ? '' : placeholder,
@@ -4255,15 +4336,16 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '導演／製作公司'),
-          React.createElement(TagInput, { value: form.director, onChange: v => setForm(f => ({ ...f, director: v })), suggestions: directorSuggest, placeholder: '輸入名字後按 Enter' })
+          React.createElement(TagInput, { value: form.director, onChange: v => setForm(f => ({ ...f, director: v })), suggestions: directorSuggest, placeholder: '輸入名字後按 Enter', reorderable: true })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '編劇'),
-          React.createElement(TagInput, { value: form.writer, onChange: v => setForm(f => ({ ...f, writer: v })), suggestions: writerSuggest, placeholder: '輸入名字後按 Enter' })
+          React.createElement(TagInput, { value: form.writer, onChange: v => setForm(f => ({ ...f, writer: v })), suggestions: writerSuggest, placeholder: '輸入名字後按 Enter', reorderable: true })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '演員'),
-          React.createElement(TagInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '輸入名字後按 Enter' }),
+          React.createElement(TagInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '輸入名字後按 Enter', reorderable: true }),
+          splitTags(form.cast).length > 1 && React.createElement('div', { className: 'settings-hint', style: { margin: '6px 0 0' } }, '點一下演員名字，可以用左右箭頭調整順序'),
           React.createElement(CastRolesInput, { cast: form.cast, roles: castRoles, onChange: setCastRoles }),
           form.cast.trim() && React.createElement(CastNationEditor, { castStr: form.cast, db })
         ),
@@ -5459,7 +5541,7 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
       }, name, role === '演員' && workRole(item, name) && React.createElement('span', { className: 'person-chip-role' }, ' 飾 ' + workRole(item, name)))
     );
 
-  return React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && onClose() },
+  return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', {
       className: 'drama-detail-modal',
       ref: scrollRef,
@@ -5673,7 +5755,7 @@ function WorkSection({ title, works, personName, showRole, onOpen }) {
 function PersonAwards({ works, personName, onOpen }) {
   const rows = [];
   works.forEach(d => awardList(d).forEach(a => {
-    if (String(a.person || '').trim() === personName) rows.push({ ...a, drama: d });
+    if (splitTags(a.person).includes(personName)) rows.push({ ...a, drama: d });
   }));
   if (!rows.length) return null;
   // 依頒獎年份、屆數排序（沒填的排後面）；不再用作品上映年份
@@ -5779,10 +5861,10 @@ function PersonPage({ person, role, onClose, onDramaClick, db }) {
   // 照片下方的獎座小計：只算得獎
   const winCount = {};
   person.dramas.forEach(d => awardList(d).forEach(a => {
-    if (a.result === 'won' && String(a.person || '').trim() === person.name) winCount[a.ceremony] = (winCount[a.ceremony] || 0) + 1;
+    if (a.result === 'won' && splitTags(a.person).includes(person.name)) winCount[a.ceremony] = (winCount[a.ceremony] || 0) + 1;
   }));
 
-  return React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && onClose() },
+  return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'modal person-modal' },
       /* photo pending banner */
       pendingPhoto && React.createElement('div', { style: { background: 'var(--accent)', color: '#fff', borderRadius: 'var(--radius-sm)', padding: '8px 12px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem' } },
@@ -8056,7 +8138,7 @@ function EventDetail({ item, onClose, onEdit }) {
     setImgOpacity(Math.max(0, 1 - scrollRef.current.scrollTop / 200));
   };
 
-  return React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && onClose() },
+  return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'drama-detail-modal', ref: scrollRef, onScroll: handleScroll },
       lightbox && item.coverUrl && React.createElement(Lightbox, { src: item.coverUrl, onClose: () => setLightbox(false) }),
       React.createElement('div', { className: 'drama-detail-hero' },
@@ -9349,6 +9431,37 @@ function App() {
     toastEl
   );
 }
+
+/* ── 手機「返回」鍵：先關掉最上層的視窗，沒有視窗時才離開 app ──
+   有視窗打開就在瀏覽紀錄裡多放一筆；按返回時關掉最上面那層。
+   用介面上的按鈕關掉視窗時，也把那一筆收回，紀錄不會越積越多。 */
+(function setupBackButton() {
+  const SEL = '.modal-overlay, .album-viewer, .lightbox-overlay, .settings-overlay';
+  let depth = 0, skip = 0, scheduled = false;
+  const layers = () => [...document.querySelectorAll(SEL)];
+  const sync = () => {
+    scheduled = false;
+    const n = layers().length;
+    while (depth < n) { history.pushState({ layer: ++depth }, ''); }
+    if (depth > n) { const extra = depth - n; depth = n; skip++; history.go(-extra); }   // go(-n) 只會觸發一次 popstate
+  };
+  const schedule = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(sync); } };
+  const closeLayer = el => {
+    const btn = el.querySelector(':scope > * > .modal-header .modal-close, :scope .drama-detail-close, :scope .pp-back, :scope [aria-label="關閉"], :scope .lightbox-close');
+    if (btn) btn.click();
+    else el.click();          // 多數視窗點背景就會關閉
+  };
+  window.addEventListener('popstate', () => {
+    if (skip > 0) { skip--; return; }
+    depth = Math.max(0, depth - 1);
+    const all = layers();
+    const top = all[all.length - 1];
+    if (top) closeLayer(top);
+    schedule();
+  });
+  const start = () => new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
 
 createRoot(document.getElementById('root')).render(React.createElement(App));
 
