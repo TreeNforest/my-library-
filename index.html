@@ -1359,6 +1359,47 @@
   .costar-list li::marker { font-variant-numeric: tabular-nums; }
   .costar-n { margin-left: 4px; font-size: 0.7rem; color: var(--text3); }
 
+  /* ── Person page edit / meta ── */
+  .pp-edit {
+    position: absolute; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 2;
+    width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(0,0,0,0.3); color: #fff; font-size: 1.3rem; display: flex; align-items: center; justify-content: center;
+  }
+  .pp-photo-empty { flex-direction: column; gap: 6px; border: none; cursor: pointer; font-family: inherit; }
+  .pp-photo-empty small { font-size: 0.75rem; opacity: 0.85; }
+  .pp-meta { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+  .pp-meta span { font-size: 0.8rem; background: var(--bg3); color: var(--text2); padding: 2px 10px; border-radius: 10px; }
+  .pe-photo { display: flex; gap: 14px; align-items: flex-start; }
+  .pe-photo-big { width: 120px; aspect-ratio: 3/4; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+  .pe-photo-none { display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; background: linear-gradient(160deg, var(--accent), var(--accent3)); }
+  .pe-photo-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pe-photo-circle { width: 64px; height: 64px; border: 2px solid var(--border); }
+  .watch-count { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.82rem; color: var(--text2); flex-wrap: wrap; }
+  .watch-count button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-size: 1rem; }
+  .watch-count b { min-width: 18px; text-align: center; color: var(--text); font-weight: 500; }
+  .watch-count em { font-style: normal; color: var(--accent); font-size: 0.75rem; }
+  .crash-box { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text2); }
+  .crash-box small { color: var(--text3); max-width: 320px; word-break: break-all; }
+
+  /* ── 進度（詳情頁內） ── */
+  .dlog { display: flex; flex-direction: column; gap: 10px; }
+  .dlog-now-text { font-size: 0.95rem; color: var(--text); margin-bottom: 6px; }
+  .dlog-now-text span { color: var(--text3); font-size: 0.82rem; }
+  .dlog-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dlog-next { display: inline-flex; align-items: center; gap: 2px; }
+  .dlog-hint { font-size: 0.78rem; color: var(--text3); }
+  .dlog-more { align-self: flex-start; background: none; border: none; color: var(--accent); font-family: inherit; font-size: 0.82rem; cursor: pointer; padding: 2px 0; }
+  .dlog .timeline { margin-top: 4px; }
+  /* 繼續觀看的＋1 */
+  .cw-wrap { position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cw-plus {
+    border: 1px solid var(--border); background: var(--bg2); color: var(--text); border-radius: 14px;
+    font-family: inherit; font-size: 0.78rem; padding: 5px 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .cw-plus:active { background: var(--bg3); }
+  .cw-plus:disabled { opacity: 0.5; }
+  .cw-cal { margin-left: auto; background: none; border: none; color: var(--text3); font-family: inherit; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-row-2 .form-group { min-width: 0; }
@@ -3207,7 +3248,7 @@ function BookForm({ book, books = [], onClose, onSave }) {
 }
 
 /* ── Detail modal ── */
-function BookDetail({ book, onClose, onEdit, onAuthor }) {
+function BookDetail({ book, onClose, onEdit, onAuthor, showToast }) {
   const [lightbox, setLightbox] = useState(false);
   return React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'modal' },
@@ -3264,6 +3305,9 @@ function BookDetail({ book, onClose, onEdit, onAuthor }) {
           )
         )
       ),
+      React.createElement('hr', { className: 'detail-divider' }),
+      React.createElement('div', { className: 'detail-notes-title' }, '閱讀進度'),
+      React.createElement(BookLogPanel, { book, showToast }),
       book.description && React.createElement(React.Fragment, null,
         React.createElement('hr', { className: 'detail-divider' }),
         React.createElement('div', { className: 'detail-notes-title' }, '書籍介紹'),
@@ -3587,11 +3631,15 @@ const DRAMA_STATUS = {
   done:      { label: '看完', cls: 'drama-status-done',      icon: 'check-circle' },
   dropped:   { label: '棄追', cls: 'drama-status-dropped',   icon: 'prohibit' },
 };
-const DramaStatusBadge = ({ status }) => {
+// 看完過至少一次、現在又在看＝重看中
+const isRewatch = item => !!item && item.status === 'watching' && (parseInt(item.watchCount) || 0) >= 1;
+const hasWatched = item => !!item && (item.status === 'done' || (parseInt(item.watchCount) || 0) >= 1);
+const DramaStatusBadge = ({ status, item }) => {
   const s = DRAMA_STATUS[status] || DRAMA_STATUS['unwatched'];
+  const re = isRewatch(item);
   return React.createElement('span', { className: `status-badge ${s.cls}` },
-    React.createElement('i', { className: `ph-duotone ph-${s.icon}`, style: { fontSize: '0.85em', marginRight: '3px', verticalAlign: 'middle' } }),
-    s.label
+    React.createElement('i', { className: `ph-duotone ph-${re ? 'arrows-clockwise' : s.icon}`, style: { fontSize: '0.85em', marginRight: '3px', verticalAlign: 'middle' } }),
+    re ? `重看中・第 ${(parseInt(item.watchCount) || 0) + 1} 輪` : s.label
   );
 };
 
@@ -4330,6 +4378,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     rating:   item?.rating   || 0,
     notes:    item?.notes    || '',
     coverUrl: item?.coverUrl || '',
+    watchCount: item?.watchCount || 0,
   });
   const [aliases, setAliases] = useState(() => dramaAliases(item));
   const [covers, setCovers] = useState(() => dramaCovers(item));
@@ -4434,6 +4483,14 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
                 s.label
               )
             )
+          ),
+          React.createElement('div', { className: 'watch-count' },
+            React.createElement('span', null, '已經看完過'),
+            React.createElement('button', { type: 'button', onClick: () => setForm(f => ({ ...f, watchCount: Math.max(0, (parseInt(f.watchCount) || 0) - 1) })), 'aria-label': '減少' }, '−'),
+            React.createElement('b', null, parseInt(form.watchCount) || 0),
+            React.createElement('button', { type: 'button', onClick: () => setForm(f => ({ ...f, watchCount: (parseInt(f.watchCount) || 0) + 1 })), 'aria-label': '增加' }, '+'),
+            React.createElement('span', null, '次'),
+            form.status === 'watching' && (parseInt(form.watchCount) || 0) >= 1 && React.createElement('em', null, '→ 會顯示「重看中」')
           )
         ),
         React.createElement('div', { className: 'form-group' },
@@ -5559,6 +5616,176 @@ function DramaAlbum({ dramaId, showToast }) {
   );
 }
 
+/* ── 記一筆觀劇進度（詳情頁和「繼續觀看」的＋1 共用） ── */
+async function addDramaLog(drama, ep, date) {
+  const totalEps = parseInt(drama.totalEps) || 0;
+  const completed = totalEps > 0 && ep >= totalEps;
+  await addDoc(collection(db, 'dramas', drama.id, 'logs'), {
+    date, ep, totalEps: totalEps || null, completed, createdAt: serverTimestamp(),
+  });
+  if (completed) {
+    const n = (parseInt(drama.watchCount) || 0) + 1;
+    await updateDoc(doc(db, 'dramas', drama.id), { status: 'done', watchCount: n, finishedDate: date });
+    return { completed, n };
+  }
+  if (drama.status !== 'watching') await updateDoc(doc(db, 'dramas', drama.id), { status: 'watching' });
+  return { completed };
+}
+// 下一集：上一輪已經看到最後一集（重看）就從第 1 集開始
+const nextEpOf = (drama, lastEp) => {
+  const tot = parseInt(drama.totalEps) || 0;
+  const last = parseInt(lastEp) || 0;
+  return tot && last >= tot ? 1 : last + 1;
+};
+
+const LogTimeline = ({ logs, onDel, label, pctOf }) =>
+  React.createElement('div', { className: 'timeline' },
+    logs.map(log => {
+      const pct = pctOf(log);
+      return React.createElement('div', { key: log.id, className: 'timeline-item' },
+        React.createElement('div', { className: 'timeline-line' },
+          React.createElement('div', { className: 'timeline-dot' }),
+          React.createElement('div', { className: 'timeline-connector' })),
+        React.createElement('div', { className: 'timeline-content' },
+          React.createElement('div', { className: 'timeline-date' }, log.date),
+          React.createElement('div', { className: 'timeline-card' },
+            React.createElement('button', { className: 'timeline-del', onClick: () => onDel(log.id), 'aria-label': '刪除' }, '✕'),
+            React.createElement('div', { className: 'timeline-progress' },
+              React.createElement('span', { className: 'timeline-pct' }, label(log).short),
+              pct != null && React.createElement('div', { className: 'timeline-bar-wrap' },
+                React.createElement('div', { className: 'timeline-bar-fill', style: { width: pct + '%' } }))),
+            React.createElement('div', { className: 'timeline-detail' }, label(log).long))));
+    }));
+
+/* ── 觀劇進度（放在劇的詳情頁裡） ── */
+function DramaLogPanel({ drama, showToast }) {
+  const [logs, setLogs] = useState([]);
+  const [logEp, setLogEp] = useState('');
+  const [logDate, setLogDate] = useState(todayStr);
+  const [saving, setSaving] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    const q = query(collection(db, 'dramas', drama.id, 'logs'), orderBy('date', 'desc'));
+    return onSnapshot(q, snap => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() }))), () => {});
+  }, [drama.id]);
+  const sorted = logs.slice().sort((a, b) =>
+    `${b.date}|${String(b.createdAt?.seconds || 9e11).padStart(12, '0')}`.localeCompare(`${a.date}|${String(a.createdAt?.seconds || 9e11).padStart(12, '0')}`));
+  const totalEps = parseInt(drama.totalEps) || 0;
+  const latestEp = sorted[0]?.ep || 0;
+  const next = nextEpOf(drama, latestEp);
+  // 每次看完是第幾輪（照時間排）
+  const roundOf = {};
+  sorted.slice().reverse().filter(l => l.completed).forEach((l, i) => { roundOf[l.id] = i + 1; });
+  const save = async ep => {
+    if (!ep) return;
+    setSaving(true);
+    try {
+      const r = await addDramaLog(drama, ep, logDate);
+      showToast && showToast(r.completed ? `🎉 第 ${r.n} 次看完！` : `已記錄第 ${ep} 集`);
+      setLogEp('');
+    } catch (e) { console.error(e); showToast && showToast('記錄失敗'); }
+    setSaving(false);
+  };
+  const del = async id => {
+    if (!confirm('刪除這筆紀錄？')) return;
+    await deleteDoc(doc(db, 'dramas', drama.id, 'logs', id));
+  };
+  const shown = showAll ? sorted : sorted.slice(0, 5);
+  const pct = totalEps ? Math.min(100, Math.round(latestEp / totalEps * 100)) : null;
+  return React.createElement('div', { className: 'dlog' },
+    React.createElement('div', { className: 'dlog-now' },
+      React.createElement('div', { className: 'dlog-now-text' },
+        latestEp ? `看到第 ${latestEp} 集` : '還沒開始看',
+        totalEps ? React.createElement('span', null, `／共 ${totalEps} 集`) : null),
+      pct != null && React.createElement('div', { className: 'progress-bar-wrap' },
+        React.createElement('div', { className: 'progress-bar-fill', style: { width: pct + '%' } }))),
+    React.createElement('div', { className: 'dlog-row' },
+      React.createElement('button', { className: 'btn-primary dlog-next', disabled: saving || (totalEps && next > totalEps), onClick: () => save(next) },
+        React.createElement('i', { className: 'ph-bold ph-plus' }), ` 看完第 ${next} 集`),
+      React.createElement('input', { type: 'date', className: 'log-input-sm', value: logDate, onChange: e => setLogDate(e.target.value), 'aria-label': '日期' })),
+    React.createElement('div', { className: 'dlog-row' },
+      React.createElement('span', { className: 'dlog-hint' }, '或指定集數'),
+      React.createElement('input', { type: 'number', className: 'log-input-sm', style: { width: '76px' }, placeholder: 'E?', value: logEp,
+        onChange: e => setLogEp(e.target.value), min: 1, max: totalEps || undefined }),
+      React.createElement('button', { className: 'btn-secondary', disabled: saving || !logEp, onClick: () => save(parseInt(logEp) || 0) }, '記錄')),
+    sorted.length > 0 && React.createElement(LogTimeline, {
+      logs: shown, onDel: del,
+      pctOf: l => l.totalEps ? Math.min(100, Math.round(l.ep / l.totalEps * 100)) : null,
+      label: l => l.completed
+        ? { short: '✅', long: `看完第 ${roundOf[l.id] || 1} 次！` }
+        : { short: `E${l.ep}`, long: `第 ${l.ep} 集${l.totalEps ? ` / ${l.totalEps} 集` : ''}` }
+    }),
+    sorted.length > 5 && React.createElement('button', { className: 'dlog-more', onClick: () => setShowAll(v => !v) },
+      showAll ? '收起' : `看全部 ${sorted.length} 筆紀錄`)
+  );
+}
+
+/* ── 閱讀進度（放在書的詳情裡） ── */
+function BookLogPanel({ book, showToast }) {
+  const [logs, setLogs] = useState([]);
+  const [logType, setLogType] = useState('pct');
+  const [logValue, setLogValue] = useState('');
+  const [logDate, setLogDate] = useState(todayStr);
+  const [totalPages, setTotalPages] = useState(book.totalPages || '');
+  const [saving, setSaving] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    const q = query(collection(db, 'books', book.id, 'logs'), orderBy('date', 'desc'));
+    return onSnapshot(q, snap => setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() }))), () => {});
+  }, [book.id]);
+  const latestPct = logs[0]?.pct || (book.status === 'done' ? 100 : 0);
+  const calcPct = () => {
+    if (logType === 'pct') return Math.min(100, Math.max(0, parseFloat(logValue) || 0));
+    const tp = parseFloat(totalPages) || 0;
+    return tp ? Math.min(100, Math.round(parseFloat(logValue) / tp * 100)) : 0;
+  };
+  const save = async () => {
+    if (!logValue) return;
+    setSaving(true);
+    try {
+      const pct = calcPct();
+      await addDoc(collection(db, 'books', book.id, 'logs'), {
+        date: logDate, pct, type: logType, value: parseFloat(logValue) || 0,
+        totalPages: logType === 'page' ? (parseFloat(totalPages) || 0) : null, createdAt: serverTimestamp(),
+      });
+      if (pct >= 100) await updateDoc(doc(db, 'books', book.id), { status: 'done', dateRead: logDate });
+      else if (book.status !== 'reading') await updateDoc(doc(db, 'books', book.id), { status: 'reading' });
+      setLogValue('');
+      showToast && showToast(pct >= 100 ? '🎉 讀完了！' : '進度已記錄');
+    } catch (e) { console.error(e); showToast && showToast('記錄失敗'); }
+    setSaving(false);
+  };
+  const del = async id => {
+    if (!confirm('刪除這筆紀錄？')) return;
+    await deleteDoc(doc(db, 'books', book.id, 'logs', id));
+  };
+  const shown = showAll ? logs : logs.slice(0, 5);
+  return React.createElement('div', { className: 'dlog' },
+    React.createElement('div', { className: 'dlog-now' },
+      React.createElement('div', { className: 'dlog-now-text' }, latestPct ? `讀到 ${latestPct}%` : '還沒開始讀'),
+      React.createElement('div', { className: 'progress-bar-wrap' },
+        React.createElement('div', { className: 'progress-bar-fill', style: { width: latestPct + '%' } }))),
+    React.createElement('div', { className: 'dlog-row' },
+      React.createElement('div', { className: 'log-type-toggle' },
+        React.createElement('button', { className: 'log-type-btn' + (logType === 'pct' ? ' active' : ''), onClick: () => setLogType('pct') }, '%'),
+        React.createElement('button', { className: 'log-type-btn' + (logType === 'page' ? ' active' : ''), onClick: () => setLogType('page') }, '頁數')),
+      React.createElement('input', { type: 'number', className: 'log-input-sm', style: { width: '76px' }, placeholder: logType === 'pct' ? '85' : '第幾頁',
+        value: logValue, onChange: e => setLogValue(e.target.value), min: 0 }),
+      logType === 'page' && React.createElement('input', { type: 'number', className: 'log-input-sm', style: { width: '76px' }, placeholder: '總頁數',
+        value: totalPages, onChange: e => setTotalPages(e.target.value), min: 1 })),
+    React.createElement('div', { className: 'dlog-row' },
+      React.createElement('input', { type: 'date', className: 'log-input-sm', value: logDate, onChange: e => setLogDate(e.target.value), 'aria-label': '日期' }),
+      React.createElement('button', { className: 'btn-primary', disabled: saving || !logValue, onClick: save }, saving ? '…' : '記錄'),
+      logValue && logType === 'page' && React.createElement('span', { className: 'dlog-hint' }, '＝' + calcPct() + '%')),
+    logs.length > 0 && React.createElement(LogTimeline, {
+      logs: shown, onDel: del, pctOf: l => l.pct,
+      label: l => ({ short: l.pct + '%', long: l.type === 'page' ? `第 ${l.value} 頁${l.totalPages ? ' / ' + l.totalPages + ' 頁' : ''}` : `${l.pct}%` })
+    }),
+    logs.length > 5 && React.createElement('button', { className: 'dlog-more', onClick: () => setShowAll(v => !v) },
+      showAll ? '收起' : `看全部 ${logs.length} 筆紀錄`)
+  );
+}
+
 function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
   const heroCover = dramaCover(item);
   const [visits, setVisits] = useState([]);
@@ -5630,7 +5857,7 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
           React.createElement('div', { className: 'detail-title' }, item.title),
           awardList(item).length > 0 && React.createElement('div', { style: { margin: '6px 0 2px' } }, React.createElement(AwardBadge, { item, className: 'lg' })),
           dramaAliases(item).map(a => React.createElement('div', { key: a, style: { fontSize: '0.85rem', color: 'var(--text3)', margin: '2px 0' } }, a)),
-          React.createElement('div', { style: { margin: '8px 0 4px' } }, React.createElement(DramaStatusBadge, { status: item.status })),
+          React.createElement('div', { style: { margin: '8px 0 4px' } }, React.createElement(DramaStatusBadge, { status: item.status, item })),
           React.createElement('div', { style: { display: 'flex', justifyContent: 'center', margin: '6px 0' } },
             React.createElement(Stars, { rating: item.rating, size: 'lg' })
           )
@@ -5658,6 +5885,11 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
           )
         ),
         React.createElement(AwardShelf, { item }),
+        item.status !== 'upcoming' && React.createElement(React.Fragment, null,
+          React.createElement('hr', { className: 'detail-divider' }),
+          React.createElement('div', { className: 'detail-notes-title' }, isRewatch(item) ? `觀看進度・第 ${(parseInt(item.watchCount) || 0) + 1} 輪` : '觀看進度'),
+          React.createElement(DramaLogPanel, { drama: item, showToast })
+        ),
         item.notes && React.createElement(React.Fragment, null,
           React.createElement('hr', { className: 'detail-divider' }),
           React.createElement('div', { className: 'detail-notes-title' }, '心得筆記'),
@@ -5864,7 +6096,7 @@ function PersonAwards({ works, personName, onOpen }) {
 
 function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, onPerson }) {
   const initial = person.name ? person.name.charAt(0) : '?';
-  const done    = person.dramas.filter(d => d.status === 'done').length;
+  const done    = person.dramas.filter(hasWatched).length;
   const avgRating = person.dramas.filter(d => d.rating > 0).length
     ? (person.dramas.reduce((s, d) => s + (d.rating || 0), 0) / person.dramas.filter(d => d.rating > 0).length).toFixed(1)
     : '—';
@@ -5882,6 +6114,16 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
   const [photoPos, setPhotoPos] = useState(AVATAR_DEFAULT);
   const [cropping, setCropping] = useState(false);
   const personId = encodeURIComponent(person.name).replace(/%/g, '_');
+  // 觀劇頁已經載入過所有人物資料，先直接拿來用，照片就不用等網路
+  const cached = peopleData[personId];
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!cached) return;
+    setPhotoUrl(cached.photoUrl || '');
+    setPhotoPos(avatarPos(cached));
+    setNationality(cached.nationality || '');
+    setGender(cached.gender || '');
+  }, [personId]);
   useEffect(() => {
     const unsub = onSnapshot(doc(db, 'people', personId), snap => {
       if (snap.exists()) {
@@ -5944,29 +6186,21 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
 
   return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'modal person-modal' },
-      cropping && photoUrl && React.createElement(AvatarCropper, { src: photoUrl, initial: photoPos, onCancel: () => setCropping(false), onSave: saveCrop }),
-      /* photo pending banner */
-      pendingPhoto && React.createElement('div', { style: { background: 'var(--accent)', color: '#fff', borderRadius: 'var(--radius-sm)', padding: '8px 12px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem' } },
-        React.createElement('span', null, '已選擇新照片，確認儲存？'),
-        React.createElement('div', { style: { display: 'flex', gap: '8px' } },
-          React.createElement('button', { onClick: () => setPendingPhoto(''), style: { color: '#fff', opacity: 0.8, fontSize: '0.8rem', background: 'none', border: 'none', cursor: 'pointer' } }, '取消'),
-          React.createElement('button', { onClick: handlePhotoSave, disabled: saving, style: { background: '#fff', color: 'var(--accent)', borderRadius: '12px', padding: '3px 12px', fontSize: '0.8rem', border: 'none', cursor: 'pointer', fontWeight: 500 } }, saving ? '儲存中…' : '確認')
-        )
-      ),
+      editing && React.createElement(PersonEditModal, {
+        name: person.name, personId, photoUrl, photoPos, nationality, gender, peopleData,
+        onClose: () => setEditing(false)
+      }),
       React.createElement('div', { className: 'pp-hero' },
         React.createElement('div', { className: 'pp-band', style: { background: heroBg } }),
         React.createElement('button', { className: 'author-back pp-back', onClick: onClose, 'aria-label': '返回' }, '←'),
+        React.createElement('button', { className: 'pp-edit', onClick: () => setEditing(true), 'aria-label': '編輯人物資料' },
+          React.createElement('i', { className: 'ph-bold ph-dots-three' })),
         React.createElement('div', { className: 'pp-photo-wrap' },
-          displayPhoto
-            ? React.createElement('img', { className: 'pp-photo', src: displayPhoto, alt: person.name })
-            : React.createElement('div', { className: 'pp-photo pp-photo-empty' }, initial),
-          photoUrl && !pendingPhoto && React.createElement('button', { className: 'pp-crop-btn', onClick: () => setCropping(true), 'aria-label': '調整頭像範圍' },
-            React.createElement(Avatar, { src: photoUrl, pos: photoPos, className: 'pp-crop-mini' }),
-            React.createElement('span', null, '調整頭像')),
-          React.createElement('label', { className: 'pp-photo-edit', 'aria-label': '更換照片' },
-            React.createElement('input', { type: 'file', accept: 'image/*', onChange: handlePhotoSelect }),
-            React.createElement('i', { className: 'ph-duotone ph-camera' })
-          )
+          photoUrl
+            ? React.createElement('img', { className: 'pp-photo', src: photoUrl, alt: person.name, decoding: 'async' })
+            : React.createElement('button', { className: 'pp-photo pp-photo-empty', onClick: () => setEditing(true), 'aria-label': '新增照片' },
+                React.createElement('span', null, initial),
+                React.createElement('small', null, '點這裡新增照片'))
         )
       ),
       Object.keys(winCount).length > 0 && React.createElement('div', { className: 'pp-wins' },
@@ -5976,40 +6210,9 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
       React.createElement('div', { className: 'pp-name-block' },
         React.createElement('div', { className: 'pp-name' }, person.name),
         React.createElement('div', { className: 'author-count' }, role + '・共 ' + person.dramas.length + ' 部'),
-          editingNation
-            ? React.createElement('div', { style: { display: 'flex', gap: '6px', marginTop: '6px', alignItems: 'center' } },
-                React.createElement('input', {
-                  className: 'log-input-sm', style: { width: '100px' },
-                  placeholder: '韓國、日本…',
-                  value: nationInput, onChange: e => setNationInput(e.target.value),
-                  onKeyDown: e => e.key === 'Enter' && handleNationSave()
-                }),
-                React.createElement('button', { className: 'btn-primary', style: { padding: '4px 10px', fontSize: '0.78rem' }, onClick: handleNationSave }, '確認'),
-                React.createElement('button', { style: { fontSize: '0.78rem', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }, onClick: () => setEditingNation(false) }, '取消')
-              )
-            : React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' } },
-                nationality && React.createElement('span', { style: { fontSize: '0.78rem', background: 'var(--bg3)', color: 'var(--text2)', padding: '2px 8px', borderRadius: '10px' } }, nationality),
-                React.createElement('button', { style: { fontSize: '0.72rem', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }, onClick: () => { setNationInput(nationality); setEditingNation(true); } },
-                  nationality ? '✎' : '＋ 國籍'
-                ),
-                editingGender
-                  ? React.createElement('div', { style: { display: 'flex', gap: '4px' } },
-                      ['男', '女', '不明'].map(g =>
-                        React.createElement('button', {
-                          key: g,
-                          className: 'status-tab' + (genderInput === g ? ' active' : ''),
-                          onClick: () => { setGenderInput(g); handleGenderSave(g); }
-                        }, g)
-                      ),
-                      React.createElement('button', { style: { fontSize: '0.72rem', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }, onClick: () => setEditingGender(false) }, '取消')
-                    )
-                  : React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
-                      gender && React.createElement('span', { style: { fontSize: '0.78rem', background: 'var(--bg3)', color: 'var(--text2)', padding: '2px 8px', borderRadius: '10px' } }, gender),
-                      React.createElement('button', { style: { fontSize: '0.72rem', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }, onClick: () => { setGenderInput(gender); setEditingGender(true); } },
-                        gender ? '✎' : '＋ 性別'
-                      )
-                    )
-              )
+        (nationality || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
+          nationality && React.createElement('span', null, nationality),
+          gender && gender !== '不明' && React.createElement('span', null, gender))
       ),
       React.createElement(StatLine, { items: [
         series.length && { num: series.length, label: '部劇集' },
@@ -6021,6 +6224,80 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
       React.createElement(WorkSection, { title: '電影', works: movies, personName: person.name, showRole: isActor, onOpen: openWork }),
       React.createElement(PersonAwards, { works: person.dramas, personName: person.name, onOpen: openWork }),
       onPerson && React.createElement(CoStars, { person, role, peopleData, onPerson })
+    )
+  );
+}
+
+/* ── 人物資料編輯：照片、頭像範圍、國籍、性別一次改完 ── */
+function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gender, peopleData = {}, onClose }) {
+  const [photo, setPhoto] = useState(photoUrl || '');
+  const [pos, setPos] = useState(photoPos || AVATAR_DEFAULT);
+  const [nation, setNation] = useState(nationality || '');
+  const [gen, setGen] = useState(gender || '');
+  const [cropping, setCropping] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const PRESETS = ['韓國', '日本', '台灣', '中國', '美國', '英國', '泰國'];
+  const known = Object.values(peopleData).map(d => d.nationality).filter(Boolean);
+  const nations = [...new Set([...PRESETS, ...known])];
+  const pick = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    setBusy(true);
+    try { setPhoto(await compressImage(f, 500)); setPos(AVATAR_DEFAULT); setCropping(true); }
+    finally { setBusy(false); }
+  };
+  const save = async () => {
+    setSaving(true);
+    try {
+      const data = { name, nationality: nation.trim(), gender: gen,
+        photoX: Math.round(pos.x * 10) / 10, photoY: Math.round(pos.y * 10) / 10, photoZoom: Math.round(pos.z * 100) / 100 };
+      if (photo !== photoUrl) data.photoUrl = photo;
+      await setDoc(doc(db, 'people', personId), data, { merge: true });
+      onClose();
+    } catch (e) { console.error(e); setSaving(false); }
+  };
+  const chip = (label, on, onClick) => React.createElement('button', { key: label, type: 'button', className: 'quick-pick' + (on ? ' on' : ''), onClick }, label);
+  return React.createElement('div', { className: 'modal-overlay', style: { zIndex: 410 }, onClick: e => e.target === e.currentTarget && onClose() },
+    cropping && photo && React.createElement(AvatarCropper, { src: photo, initial: pos, onCancel: () => setCropping(false), onSave: async p => { setPos(p); setCropping(false); } }),
+    React.createElement('div', { className: 'modal' },
+      React.createElement('div', { className: 'modal-header' },
+        React.createElement('span', { className: 'modal-title' }, '編輯 ' + name),
+        React.createElement('button', { className: 'modal-close', onClick: onClose }, '✕')
+      ),
+      React.createElement('div', { className: 'form-grid' },
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '照片'),
+          React.createElement('div', { className: 'pe-photo' },
+            photo
+              ? React.createElement('img', { className: 'pe-photo-big', src: photo, alt: '' })
+              : React.createElement('div', { className: 'pe-photo-big pe-photo-none' }, name.charAt(0)),
+            React.createElement('div', { className: 'pe-photo-side' },
+              photo && React.createElement(Avatar, { src: photo, pos, className: 'pe-photo-circle' }),
+              React.createElement('label', { className: 'ticket-photo-btn' },
+                React.createElement('input', { type: 'file', accept: 'image/*', onChange: pick, disabled: busy }),
+                React.createElement('i', { className: 'ph-duotone ' + (busy ? 'ph-spinner' : 'ph-camera') }), photo ? '更換照片' : '上傳照片'),
+              photo && React.createElement('button', { type: 'button', className: 'ticket-photo-btn', onClick: () => setCropping(true) },
+                React.createElement('i', { className: 'ph-duotone ph-crop' }), '調整頭像')
+            )
+          )
+        ),
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '國籍'),
+          React.createElement('div', { className: 'quick-picks', style: { marginTop: 0, marginBottom: '8px' } },
+            nations.map(n => chip(n, nation === n, () => setNation(nation === n ? '' : n)))),
+          React.createElement('input', { className: 'form-input', value: nation, onChange: e => setNation(e.target.value), placeholder: '或自己輸入' })
+        ),
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '性別'),
+          React.createElement('div', { className: 'quick-picks', style: { marginTop: 0 } },
+            ['男', '女', '不明'].map(g => chip(g, gen === g, () => setGen(gen === g ? '' : g))))
+        )
+      ),
+      React.createElement('div', { className: 'form-actions' },
+        React.createElement('button', { className: 'btn-secondary', onClick: onClose }, '取消'),
+        React.createElement('button', { className: 'btn-primary', onClick: save, disabled: saving || busy }, saving ? '儲存中…' : '儲存')
+      )
     )
   );
 }
@@ -6048,11 +6325,13 @@ function AvatarCropper({ src, initial, onCancel, onSave }) {
   const SIZE = 220;
   const onDown = e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y }; };
   const onMove = e => {
-    if (!drag.current) return;
+    const d = drag.current;
+    if (!d) return;
+    // 先把數字算好再更新；之前在更新函式裡讀 drag.current，手指放開的瞬間會讀到空值而整個畫面當掉
     const k = 100 / (SIZE * pos.z);         // 往右拖＝看左邊一點
-    setPos(p => ({ ...p,
-      x: Math.max(0, Math.min(100, drag.current.x - (e.clientX - drag.current.px) * k)),
-      y: Math.max(0, Math.min(100, drag.current.y - (e.clientY - drag.current.py) * k)) }));
+    const x = Math.max(0, Math.min(100, d.x - (e.clientX - d.px) * k));
+    const y = Math.max(0, Math.min(100, d.y - (e.clientY - d.py) * k));
+    setPos(p => ({ ...p, x, y }));
   };
   const onUp = () => { drag.current = null; };
   return React.createElement('div', { className: 'modal-overlay', style: { zIndex: 420 }, onClick: e => e.target === e.currentTarget && onCancel() },
@@ -6366,7 +6645,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   // 隨機抽：未看＋想看（待上映還看不到，先不抽），會套用目前的篩選
   const dicePool = filtered.filter(i => i.status === 'unwatched' || i.status === 'wantwatch');
   const total    = items.length;
-  const done     = items.filter(i => i.status === 'done').length;
+  const done     = items.filter(hasWatched).length;
   const watching = items.filter(i => i.status === 'watching').length;
   const avgRating = items.filter(i => i.rating > 0).length
     ? (items.reduce((s, i) => s + (i.rating || 0), 0) / items.filter(i => i.rating > 0).length).toFixed(1) : '—';
@@ -6440,7 +6719,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
             React.createElement('div', { className: 'poster-caption-title' }, item.title),
             mode === 'progress'
               ? (eps > 0 || totalEps > 0) && React.createElement('div', { className: 'poster-caption-sub' },
-                  totalEps ? `看到第 ${eps} 集・共 ${totalEps} 集` : `看到第 ${eps} 集`)
+                  (isRewatch(item) ? `重看・` : '') + (totalEps ? `看到第 ${eps} 集・共 ${totalEps} 集` : `看到第 ${eps} 集`))
               : React.createElement('div', { className: 'poster-caption-sub' }, [item.type, item.year].filter(Boolean).join('・'))
           )
         : React.createElement(React.Fragment, null,
@@ -6457,19 +6736,36 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     );
   };
 
-  const renderPosterRows = () => React.createElement('div', { className: 'poster-view' },
-    posterRows.map(row =>
-      React.createElement('section', { key: row.key, className: 'poster-row' },
-        React.createElement('div', { className: 'poster-row-head' },
-          React.createElement('h3', { className: 'poster-row-title' }, row.title),
-          React.createElement('span', { className: 'poster-row-count' }, row.items.length + ' 部')
-        ),
-        React.createElement('div', { className: 'poster-scroller' },
-          row.items.map(i => React.createElement(PosterCard, { key: row.key + i.id, item: i, size: row.size, mode: row.mode }))
-        )
+  const [plusBusy, setPlusBusy] = useState('');
+  const [calOpen, setCalOpen] = useState(false);
+  const quickPlus = async item => {
+    const ep = nextEpOf(item, epMap[item.id] ?? 0);
+    setPlusBusy(item.id);
+    try {
+      const r = await addDramaLog(item, ep, todayStr());
+      showToast(r.completed ? `🎉 ${item.title} 第 ${r.n} 次看完！` : `${item.title}・已記錄第 ${ep} 集`);
+    } catch (e) { console.error(e); showToast('記錄失敗'); }
+    setPlusBusy('');
+  };
+  const renderPosterRow = row =>
+    React.createElement('section', { key: row.key, className: 'poster-row' },
+      React.createElement('div', { className: 'poster-row-head' },
+        React.createElement('h3', { className: 'poster-row-title' }, row.title),
+        React.createElement('span', { className: 'poster-row-count' }, row.items.length + ' 部'),
+        row.key === 'watching' && React.createElement('button', { className: 'cw-cal', onClick: () => setCalOpen(true) },
+          React.createElement('i', { className: 'ph-duotone ph-calendar-dots' }), '觀看日曆')
+      ),
+      React.createElement('div', { className: 'poster-scroller' },
+        row.items.map(i => row.key === 'watching'
+          ? React.createElement('div', { key: row.key + i.id, className: 'cw-wrap' },
+              React.createElement(PosterCard, { item: i, size: row.size, mode: row.mode }),
+              React.createElement('button', { className: 'cw-plus', disabled: plusBusy === i.id, onClick: () => quickPlus(i) },
+                React.createElement('i', { className: 'ph-bold ph-plus' }), `看完 E${nextEpOf(i, epMap[i.id] ?? 0)}`))
+          : React.createElement(PosterCard, { key: row.key + i.id, item: i, size: row.size, mode: row.mode }))
       )
-    )
-  );
+    );
+  const renderPosterRows = () => React.createElement('div', { className: 'poster-view' }, posterRows.map(renderPosterRow));
+  const watchingRow = posterRows.find(r => r.key === 'watching');
 
   const DramaCardGrid = ({ item }) =>
     React.createElement('div', { className: 'drama-card', onClick: () => setDetailItem(item) },
@@ -6481,7 +6777,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
         React.createElement('div', { className: 'drama-title' }, item.title),
         item.subtitle && React.createElement('div', { style: { fontSize: '0.72rem', color: 'var(--text3)', marginBottom: '3px', lineHeight: '1.3' } }, item.subtitle),
         React.createElement('div', { className: 'drama-meta' }, [item.type, item.year].filter(Boolean).join(' · ')),
-        React.createElement(DramaStatusBadge, { status: item.status }),
+        React.createElement(DramaStatusBadge, { status: item.status, item }),
         React.createElement(Stars, { rating: item.rating })
       )
     );
@@ -6496,7 +6792,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
         item.subtitle && React.createElement('div', { style: { fontSize: '0.75rem', color: 'var(--text3)', marginBottom: '2px' } }, item.subtitle),
         React.createElement('div', { className: 'drama-list-sub' }, [item.type, item.year, item.platform].filter(Boolean).join(' · ')),
         React.createElement('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
-          React.createElement(DramaStatusBadge, { status: item.status }),
+          React.createElement(DramaStatusBadge, { status: item.status, item }),
           React.createElement(AwardBadge, { item }),
           React.createElement(Stars, { rating: item.rating })
         )
@@ -6672,9 +6968,17 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
           )
         : view === 'poster'
           ? renderPosterRows()
-        : view === 'grid'
-          ? React.createElement('div', { className: 'drama-grid' }, filtered.map(i => React.createElement(DramaCardGrid, { key: i.id, item: i })))
-          : React.createElement('div', { className: 'drama-list' }, filtered.map(i => React.createElement(DramaListItem, { key: i.id, item: i })))
+        : React.createElement(React.Fragment, null,
+            watchingRow && React.createElement('div', { className: 'poster-view', style: { marginBottom: '14px' } }, renderPosterRow(watchingRow)),
+            view === 'grid'
+              ? React.createElement('div', { className: 'drama-grid' }, filtered.map(i => React.createElement(DramaCardGrid, { key: i.id, item: i })))
+              : React.createElement('div', { className: 'drama-list' }, filtered.map(i => React.createElement(DramaListItem, { key: i.id, item: i })))),
+    calOpen && React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && setCalOpen(false) },
+      React.createElement('div', { className: 'modal' },
+        React.createElement('div', { className: 'modal-header' },
+          React.createElement('span', { className: 'modal-title' }, '觀看日曆'),
+          React.createElement('button', { className: 'modal-close', onClick: () => setCalOpen(false) }, '✕')),
+        React.createElement(DramaCalendar, { dramas: items, db })))
   ); /* end renderDramas */
 
   return React.createElement(React.Fragment, null,
@@ -6720,7 +7024,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     }),
     detailItem && React.createElement(DramaDetail, {
       showToast,
-      item: detailItem, onClose: () => setDetailItem(null),
+      item: items.find(i => i.id === detailItem.id) || detailItem, onClose: () => setDetailItem(null),
       onEdit: i => { setDetailItem(null); setEditItem(i); setShowForm(true); },
       onPerson: (name, role) => {
         const map = role === '導演' ? directorMap : role === '編劇' ? writerMap : castMap;
@@ -7497,6 +7801,37 @@ const latestEpByDrama = logs => {
   return Object.fromEntries(Object.entries(best).map(([id, v]) => [id, v.ep]));
 };
 
+/* ── 書架最上面的「在讀中」 ── */
+function ReadingStrip({ books, onOpen }) {
+  const reading = books.filter(b => b.status === 'reading');
+  const logs = useAllLogs({ books: reading });
+  if (!reading.length) return null;
+  const pctMap = {};
+  logs.forEach(l => {
+    if (l.kind !== 'books') return;
+    const key = `${l.date || ''}|${String(l.createdAt?.seconds || 0).padStart(12, '0')}`;
+    if (!pctMap[l.parentId] || key > pctMap[l.parentId].key) pctMap[l.parentId] = { key, pct: parseFloat(l.pct) || 0 };
+  });
+  return React.createElement('div', { className: 'poster-view', style: { marginBottom: '14px' } },
+    React.createElement('section', { className: 'poster-row' },
+      React.createElement('div', { className: 'poster-row-head' },
+        React.createElement('h3', { className: 'poster-row-title' }, '在讀中'),
+        React.createElement('span', { className: 'poster-row-count' }, reading.length + ' 本')),
+      React.createElement('div', { className: 'poster-scroller' },
+        reading.map(b => {
+          const pct = pctMap[b.id]?.pct || 0;
+          return React.createElement('button', { key: b.id, className: 'poster-card lg', onClick: () => onOpen(b), 'aria-label': b.title },
+            b.coverUrl
+              ? React.createElement('img', { src: b.coverUrl, alt: '', loading: 'lazy', draggable: false })
+              : React.createElement('div', { className: 'poster-ph' }, React.createElement('i', { className: 'ph-duotone ph-book-open' })),
+            React.createElement('div', { className: 'poster-caption' },
+              React.createElement('div', { className: 'poster-caption-title' }, b.title),
+              React.createElement('div', { className: 'poster-caption-sub' }, pct ? `讀到 ${pct}%` : (b.author || '點開記錄進度'))),
+            React.createElement('div', { className: 'poster-progress' },
+              React.createElement('div', { className: 'poster-progress-fill', style: { width: pct + '%' } })));
+        }))));
+}
+
 function useAllLogs({ books = [], dramas = [] }) {
   const [logs, setLogs] = useState([]);
   const [fallback, setFallback] = useState(false);
@@ -7967,214 +8302,7 @@ function DramaCalendar({ dramas, db }) {
   );
 }
 
-/* ── DramaLogPage ── */
-function DramaLogPage({ dramas, db, showToast }) {
-  const [calView, setCalView] = useState(false);
-  const epMap = latestEpByDrama(useAllLogs({ dramas }));
-  const [selectedDrama, setSelectedDrama] = useState(null);
-  const [logs, setLogs]     = useState([]);
-  const [logEp, setLogEp]   = useState('');
-  const [logDate, setLogDate] = useState(new Date().toISOString().slice(0,10));
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!selectedDrama) return;
-    const q = query(collection(db, 'dramas', selectedDrama.id, 'logs'), orderBy('date', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return unsub;
-  }, [selectedDrama]);
-
-  // Count how many times fully watched
-  const totalEps   = parseInt(selectedDrama?.totalEps) || 0;
-  const latestEp   = logs.length > 0
-    ? (logs.slice().sort((a,b) => b.date.localeCompare(a.date))[0]?.ep || 0)
-    : 0;
-  const watchCount = logs.filter(l => l.completed).length;
-  const pct = totalEps > 0 ? Math.min(100, Math.round((latestEp / totalEps) * 100)) : 0;
-
-  const handleAddLog = async () => {
-    if (!selectedDrama || !logEp) return;
-    setSaving(true);
-    const ep = parseInt(logEp) || 0;
-    const completed = totalEps > 0 && ep >= totalEps;
-    const entry = {
-      date: logDate,
-      ep,
-      totalEps: totalEps || null,
-      completed,
-      createdAt: serverTimestamp(),
-    };
-    await addDoc(collection(db, 'dramas', selectedDrama.id, 'logs'), entry);
-    if (completed) {
-      // increment watchCount and update status
-      const newCount = watchCount + 1;
-      await updateDoc(doc(db, 'dramas', selectedDrama.id), {
-        status: 'done',
-        watchCount: newCount,
-        finishedDate: logDate,
-      });
-      showToast(`🎉 第 ${newCount} 次看完！`);
-    } else {
-      if (selectedDrama.status !== 'watching') {
-        await updateDoc(doc(db, 'dramas', selectedDrama.id), { status: 'watching' });
-      }
-      showToast('進度已記錄');
-    }
-    setLogEp('');
-    setSaving(false);
-  };
-
-  const handleDelLog = async (logId) => {
-    if (!confirm('刪除這筆紀錄？')) return;
-    await deleteDoc(doc(db, 'dramas', selectedDrama.id, 'logs', logId));
-    showToast('已刪除');
-  };
-
-  const inWatchingDramas = dramas.filter(d => d.status === 'watching');
-  const doneDramas       = dramas.filter(d => d.status === 'done').sort((a,b) => (b.finishedDate || '').localeCompare(a.finishedDate || ''));
-  const [watchingOpen, setWatchingOpen] = useState(true);
-  const [doneOpen, setDoneOpen]         = useState(true);
-
-
-    // Inline log panel shown below selected drama
-    const renderLogPanel = () => React.createElement(React.Fragment, null,
-      React.createElement('div', { className: 'log-panel', style: { margin: '0 0 12px 0', borderRadius: 'var(--radius-sm)', background: 'var(--bg2)' } },
-        selectedDrama.totalEps && React.createElement('div', { style: { fontSize: '0.78rem', color: 'var(--text3)', marginBottom: '10px' } },
-          `共 ${selectedDrama.totalEps} 集・目前進度 E${latestEp}・${pct}%`
-        ),
-        React.createElement('div', { className: 'log-input-row' },
-          React.createElement('div', { className: 'log-input-group' },
-            React.createElement('label', null, '日期'),
-            React.createElement('input', { type: 'date', className: 'log-input-sm', style: { width: '140px' }, value: logDate, onChange: e => setLogDate(e.target.value) })
-          ),
-          React.createElement('div', { className: 'log-input-group' },
-            React.createElement('label', null, `集數${selectedDrama.totalEps ? `（共 ${selectedDrama.totalEps} 集）` : ''}`),
-            React.createElement('input', {
-              type: 'number', className: 'log-input-sm', style: { width: '80px' },
-              placeholder: 'E?', value: logEp,
-              onChange: e => setLogEp(e.target.value),
-              min: 1, max: selectedDrama.totalEps || undefined
-            })
-          ),
-          React.createElement('button', {
-            className: 'btn-primary', style: { alignSelf: 'flex-end' },
-            onClick: handleAddLog, disabled: saving || !logEp
-          }, saving ? '…' : '記錄')
-        ),
-        logEp && totalEps > 0 && React.createElement('div', { style: { fontSize: '0.78rem', color: parseInt(logEp) >= totalEps ? 'var(--accent)' : 'var(--text3)', marginTop: '4px' } },
-          parseInt(logEp) >= totalEps ? `🎉 這是第 ${watchCount + 1} 次看完！` : `進度：${Math.round((parseInt(logEp)/totalEps)*100)}%`
-        )
-      ),
-      logs.length === 0
-        ? React.createElement('div', { style: { textAlign: 'center', padding: '16px', color: 'var(--text3)', fontSize: '0.85rem' } }, '還沒有進度紀錄 📺')
-        : React.createElement('div', { className: 'timeline' },
-            logs.map(log =>
-              React.createElement('div', { key: log.id, className: 'timeline-item' },
-                React.createElement('div', { className: 'timeline-line' },
-                  React.createElement('div', { className: 'timeline-dot' }),
-                  React.createElement('div', { className: 'timeline-connector' })
-                ),
-                React.createElement('div', { className: 'timeline-content' },
-                  React.createElement('div', { className: 'timeline-date' }, log.date),
-                  React.createElement('div', { className: 'timeline-card' },
-                    React.createElement('button', { className: 'timeline-del', onClick: () => handleDelLog(log.id) }, '✕'),
-                    React.createElement('div', { className: 'timeline-progress' },
-                      React.createElement('span', { className: 'timeline-pct' }, log.completed ? '✅' : `E${log.ep}`),
-                      log.totalEps && React.createElement('div', { className: 'timeline-bar-wrap' },
-                        React.createElement('div', { className: 'timeline-bar-fill', style: { width: Math.min(100, Math.round((log.ep/log.totalEps)*100)) + '%' } })
-                      )
-                    ),
-                    React.createElement('div', { className: 'timeline-detail' },
-                      log.completed ? `看完第 ${watchCount} 次！` : `第 ${log.ep} 集${log.totalEps ? ` / ${log.totalEps} 集` : ''}`
-                    )
-                  )
-                )
-              )
-            )
-          )
-    );
-
-  const renderDramaItem = d => {
-    const last = d.id === selectedDrama?.id && logs.length > 0 ? latestEp : epMap[d.id];
-    const tot = parseInt(d.totalEps) || 0;
-    const epPct = d.status === 'done' ? 100
-      : last != null && tot > 0 ? Math.min(100, Math.round((last / tot) * 100)) : 0;
-    const pctLabel = d.status === 'done'
-      ? (d.watchCount > 1 ? `100% ×${d.watchCount}` : '100%')
-      : last != null
-        ? (tot > 0 ? `E${last}/${tot}・${d.type || ''}`.replace(/・$/, '') : `E${last}`)
-        : (d.type || '');
-    return React.createElement(React.Fragment, { key: d.id },
-      React.createElement('div', {
-        className: 'progress-book-item' + (selectedDrama?.id === d.id ? ' selected' : ''),
-        onClick: () => { setSelectedDrama(prev => prev?.id === d.id ? null : d); setLogEp(''); }
-      },
-        React.createElement('div', { className: 'progress-thumb' },
-          d.coverUrl ? React.createElement('img', { src: d.coverUrl, alt: '' }) : '🎬'
-        ),
-        React.createElement('div', { className: 'progress-book-meta' },
-          React.createElement('div', { className: 'progress-book-title' }, d.title),
-          React.createElement('div', { className: 'progress-bar-wrap' },
-            React.createElement('div', { className: 'progress-bar-fill', style: { width: epPct + '%' } })
-          ),
-          React.createElement('div', { className: 'progress-pct' }, pctLabel),
-          d.finishedDate && React.createElement('div', { style: { fontSize: '0.7rem', color: 'var(--text3)', marginTop: '2px' } }, `📅 ${d.finishedDate}`)
-        )
-      ),
-      selectedDrama?.id === d.id && renderLogPanel()
-    );
-  };
-
-  const SectionTitle = ({ icon, label, count, open, onToggle }) =>
-    React.createElement('div', {
-      className: 'progress-section-title',
-      style: { cursor: 'pointer', userSelect: 'none' },
-      onClick: onToggle
-    },
-      `${icon} ${label} (${count})`,
-      React.createElement('span', { style: { marginLeft: '6px', fontSize: '0.7rem', color: 'var(--text3)' } }, open ? '▲' : '▼')
-    );
-
-  return React.createElement('div', null,
-    /* cal / list toggle */
-    React.createElement('div', { style: { display: 'flex', gap: '8px', marginBottom: '16px' } },
-      React.createElement('button', {
-        className: 'shelf-toggle-btn' + (!calView ? ' active' : ''),
-        style: { border: '1px solid var(--border)', borderRadius: '16px', padding: '6px 14px', fontFamily: 'inherit', cursor: 'pointer' },
-        onClick: () => setCalView(false)
-      }, '☰ 列表'),
-      React.createElement('button', {
-        className: 'shelf-toggle-btn' + (calView ? ' active' : ''),
-        style: { border: '1px solid var(--border)', borderRadius: '16px', padding: '6px 14px', fontFamily: 'inherit', cursor: 'pointer' },
-        onClick: () => setCalView(true)
-      }, '📅 日曆')
-    ),
-    calView
-      ? React.createElement(DramaCalendar, { dramas, db })
-      : React.createElement(React.Fragment, null,
-
-    inWatchingDramas.length === 0 && doneDramas.length === 0
-      ? React.createElement('div', { className: 'empty-state' },
-          React.createElement('div', { className: 'empty-icon' }, '🎬'),
-          React.createElement('div', { className: 'empty-title' }, '還沒有觀劇紀錄'),
-          React.createElement('div', { className: 'empty-desc' }, '先在觀劇頁面新增劇集吧')
-        )
-      : React.createElement(React.Fragment, null,
-          inWatchingDramas.length > 0 && React.createElement(React.Fragment, null,
-            React.createElement(SectionTitle, { icon: '📺', label: '在看中', count: inWatchingDramas.length, open: watchingOpen, onToggle: () => setWatchingOpen(v => !v) }),
-            watchingOpen && React.createElement('div', { className: 'progress-book-list' }, inWatchingDramas.map(renderDramaItem))
-          ),
-          doneDramas.length > 0 && React.createElement(React.Fragment, null,
-            React.createElement(SectionTitle, { icon: '✅', label: '已看完', count: doneDramas.length, open: doneOpen, onToggle: () => setDoneOpen(v => !v) }),
-            doneOpen && React.createElement('div', { className: 'progress-book-list' }, doneDramas.map(renderDramaItem))
-          )
-        ),
-
-      ) /* end !calView Fragment */
-  );
-}
 
 
 /* ── EVENT_CATS ── */
@@ -8474,230 +8602,6 @@ function EventsPage({ db, showToast, externalShowForm, onExternalFormClose }) {
   );
 }
 
-/* ── ProgressPage ── */
-function ProgressPage({ books, dramas, db, showToast }) {
-  const [tab, setTab] = useState('books');
-  return React.createElement('div', null,
-    React.createElement('div', { className: 'shelf-toggle', style: { marginBottom: '20px' } },
-      React.createElement('button', {
-        className: 'shelf-toggle-btn' + (tab === 'books' ? ' active' : ''),
-        onClick: () => setTab('books')
-      },
-        React.createElement('i', { className: 'ph-duotone ph-book-open', style: { marginRight: '4px' } }),
-        '讀書進度'
-      ),
-      React.createElement('button', {
-        className: 'shelf-toggle-btn' + (tab === 'dramas' ? ' active' : ''),
-        onClick: () => setTab('dramas')
-      },
-        React.createElement('i', { className: 'ph-duotone ph-video', style: { marginRight: '4px' } }),
-        '觀劇進度'
-      )
-    ),
-    tab === 'books'
-      ? React.createElement(ReadingLogPage, { books, db, showToast })
-      : React.createElement(DramaLogPage, { dramas, db, showToast })
-  );
-}
-
-/* ── ReadingLogPage ── */
-function ReadingLogPage({ books, db, showToast }) {
-  const [selectedBook, setSelectedBook] = useState(null);
-  const [logs, setLogs] = useState([]);
-  const [logType, setLogType] = useState('pct'); // 'pct' | 'page'
-  const [logValue, setLogValue] = useState('');
-  const [logDate, setLogDate] = useState(new Date().toISOString().slice(0,10));
-  const [totalPages, setTotalPages] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [readingOpen, setReadingOpen] = useState(true);
-  const [doneOpen, setDoneOpen]       = useState(true);
-
-  // Listen to logs for selected book
-  useEffect(() => {
-    if (!selectedBook) return;
-    const q = query(
-      collection(db, 'books', selectedBook.id, 'logs'),
-      orderBy('date', 'desc')
-    );
-    const unsub = onSnapshot(q, snap => {
-      setLogs(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return unsub;
-  }, [selectedBook]);
-
-  const latestPct = logs.length > 0
-    ? (logs.slice().sort((a,b) => b.date.localeCompare(a.date))[0]?.pct || 0)
-    : 0;
-
-  const calcPct = () => {
-    if (logType === 'pct') return Math.min(100, Math.max(0, parseFloat(logValue) || 0));
-    const tp = parseFloat(totalPages) || selectedBook?.totalPages || 0;
-    if (!tp) return 0;
-    return Math.min(100, Math.round((parseFloat(logValue) / tp) * 100));
-  };
-
-  const handleAddLog = async () => {
-    if (!selectedBook || !logValue) return;
-    setSaving(true);
-    const pct = calcPct();
-    const entry = {
-      date: logDate,
-      pct,
-      type: logType,
-      value: parseFloat(logValue) || 0,
-      totalPages: logType === 'page' ? (parseFloat(totalPages) || 0) : null,
-      createdAt: serverTimestamp(),
-    };
-    await addDoc(collection(db, 'books', selectedBook.id, 'logs'), entry);
-    // If 100%, auto-update book status to done
-    if (pct >= 100) {
-      const today = new Date().toISOString().slice(0, 10);
-      await updateDoc(doc(db, 'books', selectedBook.id), { status: 'done', dateRead: today });
-    }
-    setLogValue('');
-    showToast('進度已記錄');
-    setSaving(false);
-  };
-
-  const handleDelLog = async (logId) => {
-    if (!confirm('刪除這筆紀錄？')) return;
-    await deleteDoc(doc(db, 'books', selectedBook.id, 'logs', logId));
-    showToast('已刪除');
-  };
-
-  // Reading books (in-reading or unread with logs)
-  const inReadingBooks = books.filter(b => b.status === 'reading');
-  const doneBooks      = books.filter(b => b.status === 'done');
-
-  const renderLogPanel = () => React.createElement(React.Fragment, null,
-    React.createElement('div', { className: 'log-panel', style: { margin: '0 0 12px 0', borderRadius: 'var(--radius-sm)', background: 'var(--bg2)' } },
-      React.createElement('div', { className: 'log-input-row' },
-        /* date */
-        React.createElement('div', { className: 'log-input-group' },
-          React.createElement('label', null, '日期'),
-          React.createElement('input', { type: 'date', className: 'log-input-sm', style: { width: '140px' }, value: logDate, onChange: e => setLogDate(e.target.value) })
-        ),
-        /* type toggle */
-        React.createElement('div', { className: 'log-input-group' },
-          React.createElement('label', null, '類型'),
-          React.createElement('div', { className: 'log-type-toggle' },
-            React.createElement('button', { className: 'log-type-btn' + (logType==='pct' ? ' active' : ''), onClick: () => setLogType('pct') }, '%'),
-            React.createElement('button', { className: 'log-type-btn' + (logType==='page' ? ' active' : ''), onClick: () => setLogType('page') }, '頁數')
-          )
-        ),
-        /* value */
-        React.createElement('div', { className: 'log-input-group' },
-          React.createElement('label', null, logType === 'pct' ? '百分比' : '目前頁數'),
-          React.createElement('input', { type: 'number', className: 'log-input-sm', style: { width: '80px' }, placeholder: logType==='pct'?'85':'120', value: logValue, onChange: e => setLogValue(e.target.value), min: 0, max: logType==='pct'?100:undefined })
-        ),
-        /* total pages (only for page mode) */
-        logType === 'page' && React.createElement('div', { className: 'log-input-group' },
-          React.createElement('label', null, '總頁數'),
-          React.createElement('input', { type: 'number', className: 'log-input-sm', style: { width: '80px' }, placeholder: '300', value: totalPages, onChange: e => setTotalPages(e.target.value), min: 1 })
-        ),
-        /* submit */
-        React.createElement('button', {
-          className: 'btn-primary', style: { alignSelf: 'flex-end' },
-          onClick: handleAddLog, disabled: saving || !logValue
-        }, saving ? '…' : '記錄')
-      ),
-      logValue && React.createElement('div', { style: { fontSize: '0.78rem', color: 'var(--text3)', marginTop: '4px' } },
-        '換算進度：' + calcPct() + '%'
-      )
-    ),
-    logs.length === 0
-      ? React.createElement('div', { style: { textAlign: 'center', padding: '16px', color: 'var(--text3)', fontSize: '0.85rem' } }, '還沒有進度紀錄 📖')
-      : React.createElement('div', { className: 'timeline' },
-          logs.map((log, i) =>
-            React.createElement('div', { key: log.id, className: 'timeline-item' },
-              React.createElement('div', { className: 'timeline-line' },
-                React.createElement('div', { className: 'timeline-dot' }),
-                React.createElement('div', { className: 'timeline-connector' })
-              ),
-              React.createElement('div', { className: 'timeline-content' },
-                React.createElement('div', { className: 'timeline-date' }, log.date),
-                React.createElement('div', { className: 'timeline-card' },
-                  React.createElement('button', { className: 'timeline-del', onClick: () => handleDelLog(log.id) }, '✕'),
-                  React.createElement('div', { className: 'timeline-progress' },
-                    React.createElement('span', { className: 'timeline-pct' }, log.pct + '%'),
-                    React.createElement('div', { className: 'timeline-bar-wrap' },
-                      React.createElement('div', { className: 'timeline-bar-fill', style: { width: log.pct + '%' } })
-                    )
-                  ),
-                  React.createElement('div', { className: 'timeline-detail' },
-                    log.type === 'page' ? `第 ${log.value} 頁${log.totalPages ? ' / ' + log.totalPages + ' 頁' : ''}` : `${log.pct}%`
-                  )
-                )
-              )
-            )
-          )
-        )
-  );
-
-  const renderBookItem = b =>
-    React.createElement(React.Fragment, { key: b.id },
-      React.createElement('div', {
-        className: 'progress-book-item' + (selectedBook?.id === b.id ? ' selected' : ''),
-        onClick: () => setSelectedBook(prev => prev?.id === b.id ? null : b)
-      },
-        React.createElement('div', { className: 'progress-thumb' },
-          b.coverUrl ? React.createElement('img', { src: b.coverUrl, alt: '' }) : '📖'
-        ),
-        React.createElement('div', { className: 'progress-book-meta' },
-          React.createElement('div', { className: 'progress-book-title' }, b.title),
-          React.createElement('div', { className: 'progress-bar-wrap' },
-            React.createElement('div', { className: 'progress-bar-fill', style: {
-              width: (b.id === selectedBook?.id ? latestPct : b.status === 'done' ? 100 : 0) + '%'
-            }})
-          ),
-          React.createElement('div', { className: 'progress-pct' },
-            b.id === selectedBook?.id && logs.length > 0
-              ? latestPct + '%'
-              : b.status === 'done' ? '100%' : (b.author || '')
-          )
-        )
-      ),
-      selectedBook?.id === b.id && renderLogPanel()
-    );
-
-  const SectionTitle = ({ icon, label, count, open, onToggle }) =>
-    React.createElement('div', {
-      className: 'progress-section-title',
-      style: { cursor: 'pointer', userSelect: 'none' },
-      onClick: onToggle
-    },
-      `${icon} ${label} (${count})`,
-      React.createElement('span', { style: { marginLeft: '6px', fontSize: '0.7rem', color: 'var(--text3)' } }, open ? '▲' : '▼')
-    );
-
-  return React.createElement('div', null,
-
-    inReadingBooks.length === 0 && doneBooks.length === 0
-      ? React.createElement('div', { className: 'empty-state' },
-          React.createElement('div', { className: 'empty-icon' }, '📖'),
-          React.createElement('div', { className: 'empty-title' }, '還沒有書籍'),
-          React.createElement('div', { className: 'empty-desc' }, '先在書架新增書籍吧')
-        )
-      : React.createElement(React.Fragment, null,
-
-        /* 在讀中 */
-        inReadingBooks.length > 0 && React.createElement(React.Fragment, null,
-          React.createElement(SectionTitle, { icon: '📖', label: '在讀中', count: inReadingBooks.length, open: readingOpen, onToggle: () => setReadingOpen(v => !v) }),
-          readingOpen && React.createElement('div', { className: 'progress-book-list' },
-            inReadingBooks.map(renderBookItem)
-          )
-        ),
-
-        /* 已讀完 */
-        doneBooks.length > 0 && React.createElement(React.Fragment, null,
-          React.createElement(SectionTitle, { icon: '✅', label: '已讀完', count: doneBooks.length, open: doneOpen, onToggle: () => setDoneOpen(v => !v) }),
-          doneOpen && React.createElement('div', { className: 'progress-book-list' },
-            doneBooks.map(renderBookItem)
-          )
-        )
-      )
-  );
-}
 
 
 const THEMES = [
@@ -9080,7 +8984,6 @@ function BookshelfView({ books, db, onOpenDetail, onEdit }) {
 /* ── Navigation pages & user prefs ── */
 const NAV_PAGES = [
   { id: 'shelf',        label: '書架',    icon: 'books' },
-  { id: 'progress',     label: '進度',    icon: 'chart-bar' },
   { id: 'collection',   label: '觀劇',    icon: 'video' },
   { id: 'events',       label: '演出紀錄', icon: 'ticket' },
   { id: 'achievements', label: '成就',    icon: 'medal' },
@@ -9316,8 +9219,6 @@ function App() {
         ? React.createElement(AchievementsPage, { books, dramas: items, db, showToast })
         : page === 'borrow'
         ? React.createElement(BorrowPage, { db, showToast, externalShowForm: borrowShowForm, onExternalFormClose: () => setBorrowShowForm(false) })
-        : page === 'progress'
-        ? React.createElement(ProgressPage, { books, dramas: items, db, showToast })
         : React.createElement(React.Fragment, null,
       /* stats — books view only */
       shelfView === 'books' && React.createElement('div', { className: 'stats-bar' },
@@ -9396,6 +9297,9 @@ function App() {
           React.createElement('button', { className: `view-btn${view==='shelf' ? ' active' : ''}`, onClick: () => pickBookView('shelf') }, React.createElement('i', { className: 'ph-duotone ph-books' }))
         )
       ),
+
+      !loading && shelfView === 'books' && !showAuthorView && statusFilter !== 'done' &&
+        React.createElement(ReadingStrip, { books, onOpen: b => setDetailBook(b) }),
 
       /* content */
       loading
@@ -9593,7 +9497,7 @@ function App() {
     }),
 
     detailBook && React.createElement(BookDetail, {
-      book: detailBook, onClose: () => setDetailBook(null),
+      book: books.find(b => b.id === detailBook.id) || detailBook, showToast, onClose: () => setDetailBook(null),
       onEdit: b => { setEditBook(b); setShowForm(true); },
       onAuthor: a => setAuthorPage(a)
     }),
@@ -9639,7 +9543,22 @@ function App() {
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
 
-createRoot(document.getElementById('root')).render(React.createElement(App));
+/* 有地方出錯時，不要整個畫面變空白，而是顯示提示和重新整理按鈕 */
+class ErrorBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { console.error('畫面錯誤', err, info); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return React.createElement('div', { className: 'crash-box' },
+      React.createElement('div', { style: { fontSize: '2rem' } }, '😵'),
+      React.createElement('div', null, '畫面出了點問題'),
+      React.createElement('small', null, String(this.state.err && this.state.err.message || this.state.err)),
+      React.createElement('button', { className: 'btn-primary', onClick: () => location.reload() }, '重新整理'));
+  }
+}
+createRoot(document.getElementById('root')).render(React.createElement(ErrorBoundary, null, React.createElement(App)));
+
 
 // Hide splash after page loads
 window.addEventListener('load', () => {
