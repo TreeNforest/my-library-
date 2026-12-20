@@ -1400,6 +1400,34 @@
   .cw-plus:disabled { opacity: 0.5; }
   .cw-cal { margin-left: auto; background: none; border: none; color: var(--text3); font-family: inherit; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 4px; }
 
+  /* ── 共同參演 ── */
+  .costar-modal { padding: 0; overflow: hidden; }
+  .costar-close { position: absolute; right: 10px; top: 10px; z-index: 2; background: rgba(0,0,0,0.35) !important; color: #fff !important; }
+  .costar-duo { display: flex; align-items: stretch; background: linear-gradient(90deg, var(--bg3), var(--surface), var(--bg3)); }
+  .costar-face { width: 26%; aspect-ratio: 3/4; flex-shrink: 0; overflow: hidden; background: var(--bg3); display: flex; align-items: center; justify-content: center; }
+  .costar-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .costar-face span { font-size: 2rem; color: var(--text3); }
+  .costar-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; text-align: center; }
+  .costar-names { font-size: 0.82rem; color: var(--text2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+  .costar-names i { font-size: 0.7rem; color: var(--text3); }
+  .costar-num { color: var(--accent); font-size: 1rem; letter-spacing: 0.05em; }
+  .costar-modal .film-strip { margin: 16px; }
+  .costar-roles { margin: 0 16px; font-size: 0.8rem; color: var(--text2); display: flex; flex-direction: column; gap: 4px; }
+  .costar-roles b { color: var(--text); font-weight: 500; }
+  .costar-go { display: block; margin: 14px 16px 18px auto; }
+  /* 劇的詳情頁：大海報＋色帶 */
+  .drama-detail-hero { overflow: hidden; }
+  .dd-band { position: absolute; left: 0; right: 0; top: 0; height: 58%; pointer-events: none; }
+  .drama-detail-hero-img, .drama-detail-hero-placeholder {
+    position: relative; z-index: 1; width: min(68vw, 300px); height: auto; aspect-ratio: 2/3; border-radius: 4px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+  }
+  .drama-detail-hero::after { z-index: 0; width: 60%; }
+  /* 確認視窗 */
+  .confirm-box { max-width: 320px; text-align: center; padding: 22px 18px 16px; }
+  .confirm-msg { font-size: 0.98rem; color: var(--text); line-height: 1.6; margin-bottom: 18px; }
+  .confirm-box .form-actions { justify-content: center; margin-top: 0; }
+
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-row-2 .form-group { min-width: 0; }
@@ -5788,6 +5816,10 @@ function BookLogPanel({ book, showToast }) {
 
 function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
   const heroCover = dramaCover(item);
+  const heroTint = usePhotoTint(heroCover);
+  const heroBand = heroTint
+    ? `linear-gradient(115deg, hsl(${heroTint.h} ${heroTint.s}% 40%), hsl(${(heroTint.h + 20) % 360} ${heroTint.s}% 16%))`
+    : 'linear-gradient(115deg, var(--bg3), var(--surface))';
   const [visits, setVisits] = useState([]);
   useEffect(() => {
     // 有連結到這部劇的，加上片名（或別名）一樣但當初沒連結到的，都算進來
@@ -5845,6 +5877,7 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
       /* hero image */
       lightbox && heroCover && React.createElement(Lightbox, { src: heroCover, onClose: () => setLightbox(false) }),
       React.createElement('div', { className: 'drama-detail-hero' },
+        React.createElement('div', { className: 'dd-band', style: { background: heroBand } }),
         heroCover
           ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: heroCover, alt: '', style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
           : React.createElement('div', { className: 'drama-detail-hero-placeholder' }, '🎬'),
@@ -6223,7 +6256,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
       React.createElement(WorkSection, { title: '劇集', works: series, personName: person.name, showRole: isActor, onOpen: openWork }),
       React.createElement(WorkSection, { title: '電影', works: movies, personName: person.name, showRole: isActor, onOpen: openWork }),
       React.createElement(PersonAwards, { works: person.dramas, personName: person.name, onOpen: openWork }),
-      onPerson && React.createElement(CoStars, { person, role, peopleData, onPerson })
+      onPerson && React.createElement(CoStars, { person, role, peopleData, onPerson, onOpenWork: openWork, selfPhoto: displayPhoto, selfPos: photoPos })
     )
   );
 }
@@ -6376,7 +6409,44 @@ const StatLine = ({ items }) => React.createElement('div', { className: 'stat-li
     React.createElement('span', { className: 'stat-line-label' }, it.label))));
 
 /* ── 最常同劇演員：從這個人的作品裡數其他演員一起出現幾次，依性別分組 ── */
-function CoStars({ person, role, peopleData, onPerson }) {
+/* ── 和某位演員合作過哪些作品 ── */
+function CoStarModal({ person, other, dramas, peopleData, selfPhoto, selfPos, onClose, onOpen, onPerson }) {
+  const pid = n => encodeURIComponent(n).replace(/%/g, '_');
+  const o = peopleData[pid(other)] || {};
+  const sorted = dramas.slice().sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
+  const face = (src, pos, name) => src
+    ? React.createElement('img', { src, alt: name, style: { objectPosition: `${pos.x}% ${pos.y}%` } })
+    : React.createElement('span', null, name.charAt(0));
+  return React.createElement('div', { className: 'modal-overlay', style: { zIndex: 420 }, onClick: e => e.target === e.currentTarget && onClose() },
+    React.createElement('div', { className: 'modal costar-modal' },
+      React.createElement('button', { className: 'modal-close costar-close', onClick: onClose, 'aria-label': '關閉' }, '✕'),
+      React.createElement('div', { className: 'costar-duo' },
+        React.createElement('div', { className: 'costar-face' }, face(selfPhoto, selfPos || AVATAR_DEFAULT, person.name)),
+        React.createElement('div', { className: 'costar-mid' },
+          React.createElement('div', { className: 'costar-names' }, person.name, React.createElement('i', { className: 'ph-bold ph-x' }), other),
+          React.createElement('div', { className: 'costar-num' }, `共同參演 ${dramas.length} 部作品`)),
+        React.createElement('div', { className: 'costar-face' }, face(o.photoUrl, avatarPos(o), other))),
+      React.createElement('div', { className: 'film-strip' },
+        React.createElement('div', { className: 'film-strip-track' },
+          sorted.map(d => React.createElement('button', { key: d.id, className: 'film-frame', onClick: () => onOpen(d) },
+            React.createElement('div', { className: 'film-frame-img' },
+              dramaCover(d) ? React.createElement('img', { src: dramaCover(d), alt: '', loading: 'lazy' }) : React.createElement('i', { className: 'ph-duotone ph-film-slate' })),
+            React.createElement('div', { className: 'film-frame-title' }, d.title),
+            React.createElement('div', { className: 'film-frame-sub' }, d.year || ''))))),
+      React.createElement('div', { className: 'costar-roles' },
+        sorted.map(d => {
+          const a = workRole(d, person.name), b = workRole(d, other);
+          return (a || b) && React.createElement('div', { key: d.id },
+            React.createElement('b', null, d.title), '　',
+            [a && `${person.name} 飾 ${a}`, b && `${other} 飾 ${b}`].filter(Boolean).join('・'));
+        })),
+      React.createElement('button', { className: 'btn-secondary costar-go', onClick: () => onPerson(other) }, `看 ${other} 的人物頁 →`)
+    )
+  );
+}
+
+function CoStars({ person, role, peopleData, onPerson, onOpenWork, selfPhoto, selfPos }) {
+  const [pick, setPick] = useState(null);
   const pid = n => encodeURIComponent(n).replace(/%/g, '_');
   const count = {};
   person.dramas.forEach(d => splitTags(d.cast).forEach(n => { if (n !== person.name) count[n] = (count[n] || 0) + 1; }));
@@ -6386,7 +6456,14 @@ function CoStars({ person, role, peopleData, onPerson }) {
     .map(([g, label]) => [label, names.filter(n => g ? (peopleData[pid(n)]?.gender || '') === g : !['男', '女'].includes(peopleData[pid(n)]?.gender || ''))])
     .filter(([, list]) => list.length);
   const LIMIT = 14;
+  const together = n => person.dramas.filter(d => splitTags(d.cast).includes(n));
   return React.createElement('section', { className: 'pp-section' },
+    pick && React.createElement(CoStarModal, {
+      person, other: pick, dramas: together(pick), peopleData, selfPhoto, selfPos,
+      onClose: () => setPick(null),
+      onOpen: d => { setPick(null); onOpenWork(d); },
+      onPerson: n => { setPick(null); onPerson(n); }
+    }),
     React.createElement('div', { className: 'pp-section-head' },
       React.createElement('h3', { className: 'pp-section-title' }, role === '演員' ? '最常同劇演員' : '最常合作演員')),
     React.createElement('div', { className: 'pp-awards costar-box' },
@@ -6395,13 +6472,13 @@ function CoStars({ person, role, peopleData, onPerson }) {
         return React.createElement('div', { key: label, className: 'costar-group' },
           groups.length > 1 && React.createElement('div', { className: 'pp-award-head', style: { marginTop: 0 } }, label),
           React.createElement('div', { className: 'costar-row' },
-            React.createElement('button', { className: 'costar-feature', onClick: () => onPerson(top), 'aria-label': top },
+            React.createElement('button', { className: 'costar-feature', onClick: () => setPick(top), 'aria-label': top },
               topData.photoUrl
                 ? React.createElement('img', { src: topData.photoUrl, alt: '', style: { objectPosition: `${avatarPos(topData).x}% ${avatarPos(topData).y}%` } })
                 : React.createElement('span', null, top.charAt(0))),
             React.createElement('ol', { className: 'costar-list' },
               list.slice(0, LIMIT).map(n => React.createElement('li', { key: n },
-                React.createElement('button', { className: 'pp-link', onClick: () => onPerson(n) }, n),
+                React.createElement('button', { className: 'pp-link', onClick: () => setPick(n) }, n),
                 count[n] > 1 && React.createElement('span', { className: 'costar-n' }, '×' + count[n]))))
           )
         );
@@ -6738,7 +6815,9 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
 
   const [plusBusy, setPlusBusy] = useState('');
   const [calOpen, setCalOpen] = useState(false);
+  const [plusAsk, setPlusAsk] = useState(null);
   const quickPlus = async item => {
+    setPlusAsk(null);
     const ep = nextEpOf(item, epMap[item.id] ?? 0);
     setPlusBusy(item.id);
     try {
@@ -6759,7 +6838,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
         row.items.map(i => row.key === 'watching'
           ? React.createElement('div', { key: row.key + i.id, className: 'cw-wrap' },
               React.createElement(PosterCard, { item: i, size: row.size, mode: row.mode }),
-              React.createElement('button', { className: 'cw-plus', disabled: plusBusy === i.id, onClick: () => quickPlus(i) },
+              React.createElement('button', { className: 'cw-plus', disabled: plusBusy === i.id, onClick: () => setPlusAsk(i) },
                 React.createElement('i', { className: 'ph-bold ph-plus' }), `看完 E${nextEpOf(i, epMap[i.id] ?? 0)}`))
           : React.createElement(PosterCard, { key: row.key + i.id, item: i, size: row.size, mode: row.mode }))
       )
@@ -6973,6 +7052,13 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
             view === 'grid'
               ? React.createElement('div', { className: 'drama-grid' }, filtered.map(i => React.createElement(DramaCardGrid, { key: i.id, item: i })))
               : React.createElement('div', { className: 'drama-list' }, filtered.map(i => React.createElement(DramaListItem, { key: i.id, item: i })))),
+    plusAsk && React.createElement('div', { className: 'modal-overlay', style: { alignItems: 'center' }, onClick: e => e.target === e.currentTarget && setPlusAsk(null) },
+      React.createElement('div', { className: 'modal confirm-box' },
+        React.createElement('div', { className: 'confirm-msg' },
+          `記錄《${plusAsk.title}》`, React.createElement('br'), `看完第 ${nextEpOf(plusAsk, epMap[plusAsk.id] ?? 0)} 集？`),
+        React.createElement('div', { className: 'form-actions' },
+          React.createElement('button', { className: 'btn-secondary', onClick: () => setPlusAsk(null) }, '取消'),
+          React.createElement('button', { className: 'btn-primary', onClick: () => quickPlus(plusAsk) }, '確定')))),
     calOpen && React.createElement('div', { className: 'modal-overlay', onClick: e => e.target === e.currentTarget && setCalOpen(false) },
       React.createElement('div', { className: 'modal' },
         React.createElement('div', { className: 'modal-header' },
