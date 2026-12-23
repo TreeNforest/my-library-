@@ -1432,6 +1432,26 @@
     box-shadow: 0 14px 36px rgba(0,0,0,0.35);
   }
   .drama-detail-hero::after { z-index: 0; width: 60%; }
+  /* 海報放大（蓋過下面較舊的 160px 設定） */
+  .drama-detail-hero .drama-detail-hero-img, .drama-detail-hero .drama-detail-hero-placeholder {
+    width: min(70vw, 340px); height: auto; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; margin-bottom: 18px;
+  }
+  /* 詳情頁、人物頁的色帶先拿掉 */
+  .dd-band, .pp-band { display: none; }
+  /* 模糊照片當背景，往下淡進頁面 */
+  .drama-detail-hero, .pp-hero { --hero-to: var(--surface); overflow: visible !important; }
+  .hero-blur { position: absolute; inset: -40px -40px 0 -40px; background-size: cover; background-position: center; z-index: 0; pointer-events: none;
+    filter: blur(30px) saturate(1.3) brightness(1.05);
+    clip-path: inset(40px 40px 0 40px);   /* 只裁背景本身，海報的陰影不會被切掉 */
+    /* 用遮罩讓模糊背景在色塊底部完全透明，就不會有一條斷層 */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 100%); }
+  .hero-blur-fade { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--hero-to) 20%, transparent), color-mix(in srgb, var(--hero-to) 40%, transparent)); }
+  [data-theme="dark"] .hero-blur, [data-theme="night"] .hero-blur, [data-theme="dusk"] .hero-blur,
+  [data-theme="latte"] .hero-blur, [data-theme="forest"] .hero-blur { filter: blur(30px) saturate(1.4) brightness(0.9); }
+  [data-theme="dark"] .hero-blur-fade, [data-theme="night"] .hero-blur-fade, [data-theme="dusk"] .hero-blur-fade,
+  [data-theme="latte"] .hero-blur-fade, [data-theme="forest"] .hero-blur-fade { background: none; }
   /* 確認視窗 */
   .confirm-box { max-width: 320px; text-align: center; padding: 22px 18px 16px; }
   .confirm-msg { font-size: 0.98rem; color: var(--text); line-height: 1.6; margin-bottom: 18px; }
@@ -1448,6 +1468,12 @@
   .film-frame-bill { display: inline-block; margin-top: 3px; font-size: 0.62rem; padding: 0 6px; border-radius: 8px;
     border: 1px solid var(--film-sub); color: var(--film-sub); opacity: 0.85; }
   .film-frame.minor .film-frame-img { opacity: 0.6; }
+
+
+  .release-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; font-size: 0.82rem; color: var(--text2); }
+  .release-row .form-input { width: auto; flex: 0 1 170px; padding: 6px 10px; }
+  .release-row em { font-style: normal; font-size: 0.75rem; color: var(--accent); flex-basis: 100%; }
+  .release-clear { border: none; background: none; color: var(--text3); font-size: 0.9rem; cursor: pointer; padding: 4px; }
 
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -3683,9 +3709,28 @@ const DRAMA_STATUS = {
 // 看完過至少一次、現在又在看＝重看中
 const isRewatch = item => !!item && item.status === 'watching' && (parseInt(item.watchCount) || 0) >= 1;
 const hasWatched = item => !!item && (item.status === 'done' || (parseInt(item.watchCount) || 0) >= 1);
+// 上映日期顯示：「12/30 上映」，不是今年就加年份
+const releaseLabel = date => {
+  if (!date) return '';
+  const [y, m, d] = date.split('-').map(Number);
+  if (!y || !m) return '';
+  const same = y === new Date().getFullYear();
+  return (same ? '' : y + '/') + m + (d ? '/' + d : '') + ' 上映';
+};
+const daysUntil = date => {
+  if (!date) return null;
+  const t = new Date(date + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0);
+  return Math.round((t - n) / 86400000);
+};
 const DramaStatusBadge = ({ status, item }) => {
   const s = DRAMA_STATUS[status] || DRAMA_STATUS['unwatched'];
   const re = isRewatch(item);
+  if (status === 'upcoming' && item?.releaseDate) {
+    const n = daysUntil(item.releaseDate);
+    return React.createElement('span', { className: `status-badge ${s.cls}` },
+      React.createElement('i', { className: `ph-duotone ph-${s.icon}`, style: { fontSize: '0.85em', marginRight: '3px', verticalAlign: 'middle' } }),
+      releaseLabel(item.releaseDate) + (n > 0 ? `・還有 ${n} 天` : ''));
+  }
   return React.createElement('span', { className: `status-badge ${s.cls}` },
     React.createElement('i', { className: `ph-duotone ph-${re ? 'arrows-clockwise' : s.icon}`, style: { fontSize: '0.85em', marginRight: '3px', verticalAlign: 'middle' } }),
     re ? `重看中・第 ${(parseInt(item.watchCount) || 0) + 1} 輪` : s.label
@@ -4428,6 +4473,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     notes:    item?.notes    || '',
     coverUrl: item?.coverUrl || '',
     watchCount: item?.watchCount || 0,
+    releaseDate: item?.releaseDate || '',
   });
   const [aliases, setAliases] = useState(() => dramaAliases(item));
   const [covers, setCovers] = useState(() => dramaCovers(item));
@@ -4535,6 +4581,12 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
               )
             )
           ),
+          form.status === 'upcoming' && React.createElement('div', { className: 'release-row' },
+            React.createElement('span', null, '上映日期'),
+            React.createElement('input', { type: 'date', className: 'form-input', value: form.releaseDate || '',
+              onChange: e => setForm(f => ({ ...f, releaseDate: e.target.value })) }),
+            form.releaseDate && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setForm(f => ({ ...f, releaseDate: '' })), 'aria-label': '清除日期' }, '✕'),
+            React.createElement('em', null, form.releaseDate ? '到了這天會自動改成「未看」' : '還沒確定可以先空著')),
           React.createElement('div', { className: 'watch-count' },
             React.createElement('span', null, '已經看完過'),
             React.createElement('button', { type: 'button', onClick: () => setForm(f => ({ ...f, watchCount: Math.max(0, (parseInt(f.watchCount) || 0) - 1) })), 'aria-label': '減少' }, '−'),
@@ -5903,7 +5955,8 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
       /* hero image */
       lightbox && heroCover && React.createElement(Lightbox, { src: heroCover, onClose: () => setLightbox(false) }),
       React.createElement('div', { className: 'drama-detail-hero' },
-        React.createElement('div', { className: 'dd-band', style: { background: heroBand } }),
+        heroCover && React.createElement('div', { className: 'hero-blur', style: { backgroundImage: `url("${heroCover}")` } }),
+        heroCover && React.createElement('div', { className: 'hero-blur-fade' }),
         heroCover
           ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: heroCover, alt: '', style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
           : React.createElement('div', { className: 'drama-detail-hero-placeholder' }, '🎬'),
@@ -6261,7 +6314,8 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
         onClose: () => setEditing(false)
       }),
       React.createElement('div', { className: 'pp-hero' },
-        React.createElement('div', { className: 'pp-band', style: { background: heroBg } }),
+        displayPhoto && React.createElement('div', { className: 'hero-blur', style: { backgroundImage: `url("${displayPhoto}")` } }),
+        displayPhoto && React.createElement('div', { className: 'hero-blur-fade' }),
         React.createElement('button', { className: 'author-back pp-back', onClick: onClose, 'aria-label': '返回' }, '←'),
         React.createElement('button', { className: 'pp-edit', onClick: () => setEditing(true), 'aria-label': '編輯人物資料' },
           React.createElement('i', { className: 'ph-bold ph-dots-three' })),
@@ -6778,7 +6832,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     add('watching', '繼續觀看', filtered.filter(i => i.status === 'watching'), { size: 'lg', mode: 'progress' });
     add('recent', '最近新增', filtered.slice(0, 20));
     add('want', '我的想看清單', filtered.filter(i => i.status === 'wantwatch'));
-    add('upcoming', '即將上映', filtered.filter(i => i.status === 'upcoming'));
+    add('upcoming', '即將上映', filtered.filter(i => i.status === 'upcoming')
+      .sort((a, b) => (a.releaseDate || '9999') .localeCompare(b.releaseDate || '9999')), { mode: 'release' });
     add('top', '高分珍藏', filtered.filter(i => (i.rating || 0) >= 4).sort((a, b) => (b.rating || 0) - (a.rating || 0)), { size: 'lg', mode: 'score' });
     sortedTypes.forEach(t => add('type-' + t, t, filtered.filter(i => i.type?.trim() === t)));
     add('done', '已看完', filtered.filter(i => i.status === 'done'));
@@ -6841,11 +6896,14 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
             mode === 'progress'
               ? (eps > 0 || totalEps > 0) && React.createElement('div', { className: 'poster-caption-sub' },
                   (isRewatch(item) ? `重看・` : '') + (totalEps ? `看到第 ${eps} 集・共 ${totalEps} 集` : `看到第 ${eps} 集`))
-              : React.createElement('div', { className: 'poster-caption-sub' }, [item.type, item.year].filter(Boolean).join('・'))
+              : mode === 'release' && item.releaseDate
+                ? React.createElement('div', { className: 'poster-caption-sub' }, releaseLabel(item.releaseDate) + (daysUntil(item.releaseDate) > 0 ? `・還有 ${daysUntil(item.releaseDate)} 天` : ''))
+                : React.createElement('div', { className: 'poster-caption-sub' }, [item.type, item.year].filter(Boolean).join('・'))
           )
         : React.createElement(React.Fragment, null,
             item.status === 'watching' && React.createElement('div', { className: 'poster-ribbon' }, '追劇中'),
-            item.status === 'upcoming' && React.createElement('div', { className: 'poster-ribbon upcoming' }, '待上映'),
+            item.status === 'upcoming' && React.createElement('div', { className: 'poster-ribbon upcoming' },
+              item.releaseDate ? releaseLabel(item.releaseDate) : '待上映'),
             dramaCover(item) && React.createElement('div', { className: 'poster-peek', 'aria-hidden': true },
               React.createElement('div', { className: 'poster-caption-title' }, item.title),
               dramaAliases(item)[0] && React.createElement('div', { className: 'poster-caption-sub' }, dramaAliases(item)[0])
@@ -9210,8 +9268,14 @@ function App() {
   useEffect(() => {
     const q = query(collection(db, 'dramas'), orderBy('createdAt', 'desc'));
     const unsub = onSnapshot(q, snap => {
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setItems(list);
       setDramasLoading(false);
+      // 待上映的劇，上映日期到了就自動改成「未看」
+      const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
+      const today = t.toISOString().slice(0, 10);
+      list.filter(d => d.status === 'upcoming' && d.releaseDate && d.releaseDate <= today)
+        .forEach(d => updateDoc(doc(db, 'dramas', d.id), { status: 'unwatched' }).catch(() => {}));
     }, err => { console.error(err); setDramasLoading(false); });
     return unsub;
   }, []);
