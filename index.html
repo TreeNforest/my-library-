@@ -1252,15 +1252,15 @@
 
   /* 膠捲：上下兩排齒孔，海報橫向滑動 */
   .film-strip {
-    background: #141210; border-radius: 4px; padding: 22px 0 18px; position: relative;
-    margin: 0 -4px;
+    background: var(--film-bg); border-radius: 6px; padding: 16px 0 12px; position: relative;
+    margin: 0 -4px; box-shadow: 0 4px 14px var(--shadow);
   }
   .film-strip::before, .film-strip::after {
-    content: ''; position: absolute; left: 6px; right: 6px; height: 8px;
-    background: repeating-linear-gradient(90deg, #3a3530 0 10px, transparent 10px 20px);
+    content: ''; position: absolute; left: 8px; right: 8px; height: 5px;
+    background: repeating-linear-gradient(90deg, var(--film-hole) 0 6px, transparent 6px 14px);
     border-radius: 2px;
   }
-  .film-strip::before { top: 7px; }
+  .film-strip::before { top: 6px; }
   .film-strip::after { bottom: 4px; }
   .film-strip-track { display: flex; gap: 10px; overflow-x: auto; padding: 0 10px 10px; scrollbar-width: thin; scroll-snap-type: x proximity; }
   .film-frame {
@@ -1268,13 +1268,22 @@
     text-align: center; font-family: inherit; scroll-snap-align: start;
   }
   .film-frame-img {
-    aspect-ratio: 2/3; background: #2a2622; overflow: hidden; display: flex; align-items: center; justify-content: center;
-    color: #6a625a; font-size: 1.6rem;
+    aspect-ratio: 2/3; background: var(--film-frame); overflow: hidden; display: flex; align-items: center; justify-content: center;
+    color: var(--film-sub); font-size: 1.6rem;
   }
   .film-frame-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .film-frame-title { margin-top: 6px; font-size: 0.8rem; color: #e2b46a; line-height: 1.35;
+  .film-frame-title { margin-top: 6px; font-size: 0.8rem; color: var(--film-title); line-height: 1.35;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .film-frame-sub { font-size: 0.68rem; color: #a59a8c; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .film-frame-sub { font-size: 0.68rem; color: var(--film-sub); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 膠捲顏色：淺色主題用帶主題色的淺咖啡底片，深色主題維持黑膠捲 */
+  :root { --film-bg: #cdbca6; --film-hole: rgba(250,246,240,0.75); --film-frame: #bfae97; --film-title: #3d3830; --film-sub: #6f6358; }
+  [data-theme="mint"]   { --film-bg: #b8cfc0; --film-hole: rgba(247,250,248,0.75); --film-frame: #a8c1b1; --film-title: #2a3d32; --film-sub: #4f6b5b; }
+  [data-theme="rose"]   { --film-bg: #d5bccb; --film-hole: rgba(250,245,249,0.75); --film-frame: #c7abbc; --film-title: #3a2535; --film-sub: #6b4d63; }
+  [data-theme="fog"]    { --film-bg: #bac5d6; --film-hole: rgba(244,246,250,0.75); --film-frame: #aab6c9; --film-title: #253040; --film-sub: #4a5a78; }
+  [data-theme="sunset"] { --film-bg: #e3bfae; --film-hole: rgba(254,246,243,0.75); --film-frame: #d6ae9b; --film-title: #3a2020; --film-sub: #7a4840; }
+  [data-theme="dark"], [data-theme="night"], [data-theme="dusk"], [data-theme="latte"], [data-theme="forest"] {
+    --film-bg: #141210; --film-hole: #3a3530; --film-frame: #2a2622; --film-title: #e2b46a; --film-sub: #a59a8c;
+  }
 
   /* 時間軸：年份｜直線｜作品 */
   .pp-timeline { background: var(--bg2); border-radius: var(--radius-sm); padding: 6px 0; max-height: 380px; overflow-y: auto; }
@@ -1427,6 +1436,18 @@
   .confirm-box { max-width: 320px; text-align: center; padding: 22px 18px 16px; }
   .confirm-msg { font-size: 0.98rem; color: var(--text); line-height: 1.6; margin-bottom: 18px; }
   .confirm-box .form-actions { justify-content: center; margin-top: 0; }
+
+
+  /* 戲份 */
+  .cast-billing { flex: 0 0 auto; font-family: inherit; font-size: 0.78rem; padding: 5px 4px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
+  .cast-billing.minor { color: var(--accent); border-color: var(--accent); }
+  .cast-role-name { flex-basis: 26% !important; }
+  .billing-tag { display: inline-block; margin-left: 5px; font-size: 0.66rem; padding: 0 6px; border-radius: 8px;
+    background: var(--bg2); color: var(--text3); border: 1px solid var(--border); vertical-align: 1px; line-height: 1.5; }
+  .film-frame-bill { display: inline-block; margin-top: 3px; font-size: 0.62rem; padding: 0 6px; border-radius: 8px;
+    border: 1px solid var(--film-sub); color: var(--film-sub); opacity: 0.85; }
+  .film-frame.minor .film-frame-img { opacity: 0.6; }
 
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -4412,6 +4433,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const [covers, setCovers] = useState(() => dramaCovers(item));
   const [awards, setAwards] = useState(() => awardList(item));
   const [castRoles, setCastRoles] = useState(() => item?.castRoles || {});
+  const [castBilling, setCastBilling] = useState(() => item?.castBilling || {});
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(item?.coverUrl || '');
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -4441,6 +4463,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     try {
       const data = { ...form, aliases, subtitle: aliases.join(' / '), coverUrl: covers[0] || '', extraCovers: covers.slice(1), awards,
         castRoles: Object.fromEntries(splitTags(form.cast).filter(n => (castRoles[n] || '').trim()).map(n => [n, castRoles[n].trim()])),
+        castBilling: Object.fromEntries(splitTags(form.cast).filter(n => castBilling[n] && castBilling[n] !== 'main').map(n => [n, castBilling[n]])),
         updatedAt: serverTimestamp() };
       if (!item) data.createdAt = serverTimestamp();
       await onSave(data);
@@ -4491,7 +4514,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
           React.createElement('label', null, '演員'),
           React.createElement(TagInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '輸入名字後按 Enter', reorderable: true }),
           splitTags(form.cast).length > 1 && React.createElement('div', { className: 'settings-hint', style: { margin: '6px 0 0' } }, '點一下演員名字，可以用左右箭頭調整順序'),
-          React.createElement(CastRolesInput, { cast: form.cast, roles: castRoles, onChange: setCastRoles }),
+          React.createElement(CastRolesInput, { cast: form.cast, roles: castRoles, onChange: setCastRoles, billing: castBilling, onBilling: setCastBilling }),
           form.cast.trim() && React.createElement(CastNationEditor, { castStr: form.cast, db })
         ),
         React.createElement('div', { className: 'form-group' },
@@ -5854,7 +5877,9 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
   };
 
   const renderPersonRow = (people, role) =>
-    people.map(name =>
+    (role === '演員'
+      ? people.map((n, i) => [n, i]).sort((a, b) => BILLING_ORDER[workBilling(item, a[0])] - BILLING_ORDER[workBilling(item, b[0])] || a[1] - b[1]).map(x => x[0])
+      : people).map(name =>
       React.createElement('button', {
         key: name, className: 'person-chip',
         onClick: () => onPerson && onPerson(name, role),
@@ -5865,7 +5890,8 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
           cursor: 'pointer', fontFamily: 'inherit',
           transition: 'background 0.2s'
         }
-      }, name, role === '演員' && workRole(item, name) && React.createElement('span', { className: 'person-chip-role' }, ' 飾 ' + workRole(item, name)))
+      }, name, role === '演員' && workRole(item, name) && React.createElement('span', { className: 'person-chip-role' }, ' 飾 ' + workRole(item, name)),
+        role === '演員' && workBilling(item, name) !== 'main' && React.createElement('span', { className: 'billing-tag' }, BILLING[workBilling(item, name)]))
     );
 
   return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
@@ -5984,18 +6010,26 @@ const AWARD_PICKER = ['金馬獎', '金鐘獎', '金曲獎', '台北電影獎', 
   '亞洲電影大獎', '亞洲電視大獎', '全球OTT大獎', '奧斯卡金像獎', '艾美獎', '金球獎', 'BAFTA', '美國演員獎', '坎城影展', '威尼斯影展', '柏林影展', '多倫多影展'];
 
 /* ── 角色名輸入：每位演員一行，可填他在這部劇裡演誰 ── */
-function CastRolesInput({ cast, roles, onChange }) {
+/* 戲份：沒標就是主演 */
+const BILLING = { main: '主演', support: '配角', special: '特別出演' };
+const BILLING_ORDER = { main: 0, support: 1, special: 2 };
+const workBilling = (d, name) => (d.castBilling && d.castBilling[name]) || 'main';
+function CastRolesInput({ cast, roles, onChange, billing = {}, onBilling }) {
   const names = splitTags(cast);
   if (!names.length) return null;
   return React.createElement('div', { className: 'cast-roles' },
-    React.createElement('div', { className: 'cast-roles-title' }, '角色名（選填）'),
+    React.createElement('div', { className: 'cast-roles-title' }, '角色名與戲份（選填）'),
     names.map(n => React.createElement('div', { key: n, className: 'cast-role-row' },
       React.createElement('span', { className: 'cast-role-name' }, n),
       React.createElement('span', { className: 'cast-role-as' }, '飾'),
       React.createElement('input', {
         className: 'form-input cast-role-input', value: roles[n] || '', placeholder: '角色名',
         onChange: e => onChange({ ...roles, [n]: e.target.value })
-      })
+      }),
+      onBilling && React.createElement('select', {
+        className: 'cast-billing' + ((billing[n] || 'main') !== 'main' ? ' minor' : ''), value: billing[n] || 'main', 'aria-label': n + ' 的戲份',
+        onChange: e => onBilling({ ...billing, [n]: e.target.value })
+      }, Object.entries(BILLING).map(([k, v]) => React.createElement('option', { key: k, value: k }, v)))
     ))
   );
 }
@@ -6050,6 +6084,7 @@ function WorkSection({ title, works, personName, showRole, onOpen }) {
   const noYear = sorted.filter(d => !parseInt(d.year));
   if (noYear.length) timeline.push(['年份未填', noYear]);
   const roleOf = d => (showRole ? workRole(d, personName) : '');
+  const billOf = d => (showRole && workBilling(d, personName) !== 'main' ? BILLING[workBilling(d, personName)] : '');
 
   return React.createElement('section', { className: 'pp-section' },
     React.createElement('div', { className: 'pp-section-head' },
@@ -6062,11 +6097,12 @@ function WorkSection({ title, works, personName, showRole, onOpen }) {
     mode === 'strip'
       ? React.createElement('div', { className: 'film-strip' },
           React.createElement('div', { className: 'film-strip-track' },
-            sorted.map(d => React.createElement('button', { key: d.id, className: 'film-frame', onClick: () => onOpen(d) },
+            sorted.map(d => React.createElement('button', { key: d.id, className: 'film-frame' + (showRole && workBilling(d, personName) === 'special' ? ' minor' : ''), onClick: () => onOpen(d) },
               React.createElement('div', { className: 'film-frame-img' },
                 dramaCover(d) ? React.createElement('img', { src: dramaCover(d), alt: '', loading: 'lazy' }) : React.createElement('i', { className: 'ph-duotone ph-film-slate' })),
               React.createElement('div', { className: 'film-frame-title' }, d.title),
-              React.createElement('div', { className: 'film-frame-sub' }, [roleOf(d), d.year && `(${d.year})`].filter(Boolean).join(' '))
+              React.createElement('div', { className: 'film-frame-sub' }, [roleOf(d), d.year && `(${d.year})`].filter(Boolean).join(' ')),
+              billOf(d) && React.createElement('div', { className: 'film-frame-bill' }, billOf(d))
             ))
           )
         )
@@ -6077,7 +6113,8 @@ function WorkSection({ title, works, personName, showRole, onOpen }) {
               list.length
                 ? list.map(d => React.createElement('div', { key: d.id, className: 'pp-tl-work' },
                     React.createElement('button', { className: 'pp-link', onClick: () => onOpen(d) }, d.title),
-                    roleOf(d) && React.createElement('span', { className: 'pp-tl-role' }, roleOf(d))))
+                    roleOf(d) && React.createElement('span', { className: 'pp-tl-role' }, roleOf(d)),
+                    billOf(d) && React.createElement('span', { className: 'billing-tag' }, billOf(d))))
                 : React.createElement('span', { className: 'pp-tl-empty' }, '--')
             )
           ))
@@ -6250,6 +6287,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
       React.createElement(StatLine, { items: [
         series.length && { num: series.length, label: '部劇集' },
         movies.length && { num: movies.length, label: '部電影' },
+        isActor && person.dramas.some(d => workBilling(d, person.name) !== 'main') && { num: person.dramas.filter(d => workBilling(d, person.name) === 'main').length, label: '部主演' },
         { num: done, label: '部看完' },
         avgRating && avgRating !== '—' && avgRating !== '-' && { pre: '平均', num: '★' + avgRating, label: '' },
       ] }),
@@ -6449,8 +6487,14 @@ function CoStars({ person, role, peopleData, onPerson, onOpenWork, selfPhoto, se
   const [pick, setPick] = useState(null);
   const pid = n => encodeURIComponent(n).replace(/%/g, '_');
   const count = {};
-  person.dramas.forEach(d => splitTags(d.cast).forEach(n => { if (n !== person.name) count[n] = (count[n] || 0) + 1; }));
-  const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, 'zh-Hant'));
+  // 合作次數全部都算；次數一樣時，主演多的排前面、特別出演多的排後面
+  const weight = {};
+  person.dramas.forEach(d => splitTags(d.cast).forEach(n => {
+    if (n === person.name) return;
+    count[n] = (count[n] || 0) + 1;
+    weight[n] = (weight[n] || 0) + BILLING_ORDER[workBilling(d, n)];
+  }));
+  const names = Object.keys(count).sort((a, b) => count[b] - count[a] || weight[a] - weight[b] || a.localeCompare(b, 'zh-Hant'));
   if (!names.length) return null;
   const groups = [['男', '男演員'], ['女', '女演員'], ['', '演員']]
     .map(([g, label]) => [label, names.filter(n => g ? (peopleData[pid(n)]?.gender || '') === g : !['男', '女'].includes(peopleData[pid(n)]?.gender || ''))])
