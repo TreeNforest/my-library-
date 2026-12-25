@@ -1475,6 +1475,28 @@
   .release-row em { font-style: normal; font-size: 0.75rem; color: var(--accent); flex-basis: 100%; }
   .release-clear { border: none; background: none; color: var(--text3); font-size: 0.9rem; cursor: pointer; padding: 4px; }
 
+
+  /* 維基匯入 */
+  .wiki-import { grid-column: 1 / -1; background: var(--bg2); border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 10px; }
+  .wiki-import-row { display: flex; gap: 8px; align-items: center; }
+  .wiki-import-row > i { font-size: 1.3rem; color: var(--text3); }
+  .wiki-import-row .form-input { flex: 1; min-width: 0; }
+  .wiki-import-row .btn-primary { flex-shrink: 0; padding: 8px 14px; }
+  .wiki-import-msg { margin-top: 8px; font-size: 0.78rem; color: var(--accent); line-height: 1.5; }
+  /* 系列 */
+  .series-row { display: flex; align-items: center; gap: 6px; color: var(--text2); font-size: 0.85rem; }
+  .series-row .form-input:first-child { flex: 1; min-width: 0; }
+  .series-row .series-no { width: 64px; flex: 0 0 64px; text-align: center; }
+  .series-track { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0 6px; }
+  .series-card { flex: 0 0 86px; border: none; background: none; padding: 0; text-align: center; font-family: inherit; cursor: pointer; color: var(--text); }
+  .series-img { aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--bg3); display: flex; align-items: center; justify-content: center;
+    color: var(--text3); font-size: 1.4rem; border: 2px solid transparent; }
+  .series-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .series-card.on .series-img { border-color: var(--accent); }
+  .series-name { margin-top: 5px; font-size: 0.8rem; }
+  .series-card.on .series-name { color: var(--accent); }
+  .series-sub { font-size: 0.68rem; color: var(--text3); }
+
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-row-2 .form-group { min-width: 0; }
@@ -4455,6 +4477,171 @@ function TypeInput({ value, onChange, suggestions, placeholder }) {
   );
 }
 
+/* ── 從維基百科匯入劇集資料 ── */
+// 接受網址（含手機版、/zh-tw/ 路徑）或直接打劇名
+function parseWikiInput(input) {
+  const raw = (input || '').trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    const m = u.hostname.match(/^([a-z-]+)\.(?:m\.)?wikipedia\.org$/i);
+    if (!m) return null;
+    let title = '';
+    const p = u.pathname.match(/^\/(?:wiki|zh(?:-[a-z]+)?)\/(.+)$/i);
+    if (p) title = p[1];
+    else if (u.searchParams.get('title')) title = u.searchParams.get('title');
+    if (!title) return null;
+    return { lang: m[1].toLowerCase(), title: decodeURIComponent(title).replace(/_/g, ' ') };
+  } catch (e) {
+    return { lang: 'zh', title: raw };
+  }
+}
+const WIKI_FIELDS = {
+  genre:    [/^(類型|类型|題材|题材|genre|장르)$/i],
+  director: [/^(導演|导演|執導|执导|directed by|연출|監督)$/i],
+  writer:   [/^(編劇|编剧|劇本|剧本|written by|screenplay by|극본|각본|脚本)$/i],
+  cast:     [/^(主演|演員|演员|starring|출연|主要演員|出演者)$/i],
+  eps:      [/^(集數|集数|no\. of episodes|방송 횟수|회차|話數|話数)$/i],
+  network:  [/^(播映頻道|播映频道|首播頻道|首播频道|播出頻道|播出频道|電視台|电视台|播出平台|播放平台|網路播放|网络播放|original network|network|방송 채널|채널|放送局|配信)$/i],
+  date:     [/^(首播|播出日期|首播日期|播放日期|播出時間|播出时间|original release|release date|방송 기간|放送期間|上映日期|上映)$/i],
+  country:  [/^(製作國家\/地區|制作国家\/地区|製作國家|制作国家|國家\/地區|国家\/地区|產地|产地|country of origin|country|방송 국가|제작 국가)$/i],
+  runtime:  [/^(片長|片长|每集長度|每集长度|running time|runtime)$/i],
+};
+const TYPE_BY_COUNTRY = [[/韓|韩|korea|한국/i, '韓劇'], [/日本|japan/i, '日劇'], [/臺灣|台灣|台湾|taiwan/i, '台劇'],
+  [/中國|中国|china/i, '陸劇'], [/泰國|泰国|thai/i, '泰劇'], [/美國|美国|united states/i, '美劇'], [/英國|英国|united kingdom/i, '英劇']];
+const cleanName = s => s.replace(/\[[^\]]*\]/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/^[\s・·•]+|[\s・·•]+$/g, '').trim();
+
+// 把資訊框的一格拆成很多個名字（換行、清單、頓號都算分隔）
+function wikiCellList(td) {
+  const c = td.cloneNode(true);
+  c.querySelectorAll('sup, style, .reference, .mw-ref, .noprint').forEach(n => n.remove());
+  c.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  c.querySelectorAll('li').forEach(li => li.append('\n'));
+  return c.textContent.split(/[\n、，,;；／\/]+/).map(cleanName).filter(s => s && s.length < 40);
+}
+function wikiCellText(td) {
+  const c = td.cloneNode(true);
+  c.querySelectorAll('sup, style, .reference').forEach(n => n.remove());
+  return c.textContent.replace(/\[[^\]]*\]/g, '').trim();
+}
+
+async function fetchWikiDrama(input) {
+  const ref = parseWikiInput(input);
+  if (!ref) throw new Error('看不懂這個連結，請貼維基百科的網址');
+  const variant = ref.lang === 'zh' ? '&variant=zh-tw' : '';
+  const api = `https://${ref.lang}.wikipedia.org/w/api.php?action=parse&format=json&origin=*&redirects=1&prop=text%7Cdisplaytitle${variant}&page=${encodeURIComponent(ref.title)}`;
+  const res = await fetch(api);
+  if (!res.ok) throw new Error('連不上維基百科');
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.code === 'missingtitle' ? '找不到這個頁面' : '維基百科回傳錯誤');
+  const html = json.parse.text['*'];
+  const docu = new DOMParser().parseFromString(html, 'text/html');
+  const out = { aliases: [] };
+  out.title = (json.parse.displaytitle ? new DOMParser().parseFromString(json.parse.displaytitle, 'text/html').body.textContent : json.parse.title)
+    .replace(/\s*[（(][^）)]*(電視劇|电视剧|韓國|韩国|電影|电影|TV series|drama|film|드라마)[^）)]*[）)]\s*$/i, '').trim();
+
+  const box = docu.querySelector('table.infobox, table.infobox_v2, table.infobox_v3, .infobox');
+  const found = {};
+  if (box) {
+    box.querySelectorAll('tr').forEach(tr => {
+      const th = tr.querySelector('th'), td = tr.querySelector('td');
+      if (!th || !td) return;
+      const label = wikiCellText(th).replace(/\s+/g, ' ');
+      for (const [k, res2] of Object.entries(WIKI_FIELDS)) {
+        if (!found[k] && res2.some(r => r.test(label))) { found[k] = td; break; }
+      }
+      if (/^(原名|原文名|韓文名|韩文名|日文名|英文名|英語名|other names|also known as|hangul|원제)/i.test(label)) {
+        wikiCellList(td).forEach(v => out.aliases.push(v));
+      }
+    });
+    // 海報：資訊框裡的第一張圖
+    const img = box.querySelector('img');
+    if (img && (parseInt(img.getAttribute('width')) || 0) >= 80) {
+      let src = img.getAttribute('src') || '';
+      if (src.startsWith('//')) src = 'https:' + src;
+      out.imageFallback = src;
+      out.imageUrl = src.replace(/\/(\d+)px-([^/]+)$/, (m, w, f) => `/${Math.max(500, +w)}px-${f}`);
+    }
+  }
+  if (found.genre)    out.genre = wikiCellList(found.genre).slice(0, 6);
+  if (found.director) out.director = wikiCellList(found.director).slice(0, 6);
+  if (found.writer)   out.writer = wikiCellList(found.writer).slice(0, 6);
+  if (found.cast)     out.cast = wikiCellList(found.cast).slice(0, 12);
+  if (found.network)  out.platform = wikiCellList(found.network).slice(0, 4);
+  if (found.eps)      { const n = wikiCellText(found.eps).match(/\d+/); if (n) out.totalEps = n[0]; }
+  if (found.date)     { const y = wikiCellText(found.date).match(/(19|20)\d{2}/); if (y) out.year = y[0]; }
+  if (found.country) {
+    const c = wikiCellText(found.country);
+    const hit = TYPE_BY_COUNTRY.find(([r]) => r.test(c));
+    if (hit) out.type = hit[1];
+  }
+  if (!found.eps && found.runtime && box && !/集/.test(wikiCellText(found.runtime))) out.type = '電影';
+
+  // 第一段裡的「韓語：런온」「英語：Run On」也當別名
+  const lead = [...docu.querySelectorAll('.mw-parser-output > p')].find(p => p.textContent.trim().length > 20);
+  if (lead) {
+    const t = lead.textContent.replace(/\[[^\]]*\]/g, '');
+    const re = /(?:韓語|韩语|朝鮮語|朝鲜语|日語|日语|英語|英语|韓文|韩文|日文|英文)[：:]\s*([^；;，,）)」』]+)/g;
+    let m; while ((m = re.exec(t))) out.aliases.push(cleanName(m[1]));
+  }
+  out.aliases = [...new Set(out.aliases.filter(a => a && a !== out.title))].slice(0, 4);
+  return out;
+}
+async function wikiImageToCover(url) {
+  const res = await fetch(url, { mode: 'cors' });
+  if (!res.ok) throw new Error('img');
+  const blob = await res.blob();
+  return compressImage(new File([blob], 'poster.jpg', { type: blob.type || 'image/jpeg' }));
+}
+
+function WikiImport({ onData }) {
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const go = async () => {
+    if (!url.trim()) return;
+    setBusy(true); setMsg('');
+    try {
+      const data = await fetchWikiDrama(url);
+      // 先抓大一點的海報，失敗就用原本的尺寸
+      for (const u of [data.imageUrl, data.imageFallback].filter(Boolean)) {
+        try { data.cover = await wikiImageToCover(u); break; } catch (e) {}
+      }
+      const filled = onData(data);
+      setMsg(filled.length ? '已填入：' + filled.join('、') + '（原本有填的不會被蓋掉）' : '沒有可以補上的資料，原本的欄位都已經有填了');
+      setUrl('');
+    } catch (e) { console.error(e); setMsg(e.message || '匯入失敗'); }
+    setBusy(false);
+  };
+  return React.createElement('div', { className: 'wiki-import' },
+    React.createElement('div', { className: 'wiki-import-row' },
+      React.createElement('i', { className: 'ph-duotone ph-wikipedia-logo' }),
+      React.createElement('input', { className: 'form-input', value: url, onChange: e => setUrl(e.target.value), placeholder: '貼上維基百科連結，自動填資料',
+        onKeyDown: e => e.key === 'Enter' && (e.preventDefault(), go()) }),
+      React.createElement('button', { type: 'button', className: 'btn-primary', onClick: go, disabled: busy || !url.trim() }, busy ? '讀取中…' : '匯入')),
+    msg && React.createElement('div', { className: 'wiki-import-msg' }, msg));
+}
+
+/* ── 同系列（第 1 季、第 2 季…） ── */
+const seriesOf = (d, dramas) => {
+  if (!d.seriesName) return [];
+  return dramas.filter(x => x.seriesName === d.seriesName)
+    .sort((a, b) => (parseFloat(a.season) || 0) - (parseFloat(b.season) || 0) || (parseInt(a.year) || 0) - (parseInt(b.year) || 0));
+};
+const seasonLabel = d => d.season ? `第 ${d.season} 季` : '';
+function SeriesStrip({ item, dramas, onOpen }) {
+  const list = seriesOf(item, dramas);
+  if (list.length < 2) return null;
+  return React.createElement('div', { className: 'series-strip' },
+    React.createElement('div', { className: 'detail-notes-title' }, `系列・${item.seriesName}`),
+    React.createElement('div', { className: 'series-track' },
+      list.map(d => React.createElement('button', { key: d.id, className: 'series-card' + (d.id === item.id ? ' on' : ''), onClick: () => d.id !== item.id && onOpen(d) },
+        React.createElement('div', { className: 'series-img' },
+          dramaCover(d) ? React.createElement('img', { src: dramaCover(d), alt: '', loading: 'lazy' }) : React.createElement('i', { className: 'ph-duotone ph-film-slate' })),
+        React.createElement('div', { className: 'series-name' }, seasonLabel(d) || d.title),
+        React.createElement('div', { className: 'series-sub' }, d.id === item.id ? '目前這部' : (d.year || ''))))));
+}
+
 function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const [form, setForm] = useState({
     title:    item?.title    || '',
@@ -4474,6 +4661,8 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     coverUrl: item?.coverUrl || '',
     watchCount: item?.watchCount || 0,
     releaseDate: item?.releaseDate || '',
+    seriesName: item?.seriesName || '',
+    season: item?.season || '',
   });
   const [aliases, setAliases] = useState(() => dramaAliases(item));
   const [covers, setCovers] = useState(() => dramaCovers(item));
@@ -4496,6 +4685,28 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const directorSuggest = rankedValues(dramas, 'director', true);
   const writerSuggest   = rankedValues(dramas, 'writer', true);
   const castSuggest     = rankedValues(dramas, 'cast', true);
+  // 維基資料只補空的欄位
+  const applyWiki = data => {
+    const filled = [];
+    const next = { ...form };
+    const fillStr = (k, v, label) => { if (v && !String(next[k] || '').trim()) { next[k] = v; filled.push(label); } };
+    const fillTags = (k, arr, label) => { if (arr && arr.length && !String(next[k] || '').trim()) { next[k] = arr.join(', '); filled.push(label); } };
+    fillStr('title', data.title, '劇名');
+    fillStr('type', data.type, '類型');
+    fillTags('genre', data.genre, '題材');
+    fillStr('year', data.year, '年份');
+    fillTags('platform', data.platform, '平台');
+    fillTags('director', data.director, '導演');
+    fillTags('writer', data.writer, '編劇');
+    fillTags('cast', data.cast, '演員');
+    fillStr('totalEps', data.totalEps, '總集數');
+    setForm(next);
+    const newAliases = (data.aliases || []).filter(a => !aliases.includes(a) && a !== next.title);
+    if (newAliases.length) { setAliases(a => [...a, ...newAliases]); filled.push('別名'); }
+    if (data.cover && !covers.length) { setCovers([data.cover]); filled.push('海報'); }
+    return filled;
+  };
+  const seriesSuggest = [...new Set([...dramas.map(d => d.seriesName), ...dramas.map(d => d.title)].filter(Boolean))].filter(n => n !== form.title);
 
   const handleCover = async e => {
     const file = e.target.files[0]; if (!file) return;
@@ -4512,7 +4723,14 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         castBilling: Object.fromEntries(splitTags(form.cast).filter(n => castBilling[n] && castBilling[n] !== 'main').map(n => [n, castBilling[n]])),
         updatedAt: serverTimestamp() };
       if (!item) data.createdAt = serverTimestamp();
+      data.seriesName = (form.seriesName || '').trim();
+      data.season = form.season === '' ? '' : (parseFloat(form.season) || '');
       await onSave(data);
+      // 系列名稱剛好是另一部劇的劇名（通常是第 1 季），就順便把那部也連起來
+      if (data.seriesName) {
+        dramas.filter(d => d.id !== item?.id && !d.seriesName && d.title === data.seriesName)
+          .forEach(d => updateDoc(doc(db, 'dramas', d.id), { seriesName: data.seriesName, season: d.season || 1 }).catch(() => {}));
+      }
       setSaving(false); onClose();
     } catch(e) { console.error(e); setSaving(false); }
   };
@@ -4524,6 +4742,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         React.createElement('button', { className: 'modal-close', onClick: onClose }, '✕')
       ),
       React.createElement('div', { className: 'form-grid' },
+        React.createElement(WikiImport, { onData: applyWiki }),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '劇名'),
           React.createElement('input', { className: 'form-input', value: form.title, onChange: set('title'), placeholder: '劇名' })
@@ -4531,6 +4750,16 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '別名／原文名（可以好幾個）'),
           React.createElement(AliasInput, { values: aliases, onChange: setAliases, placeholder: '如：이상한 변호사 우영우，輸入後按 Enter' })
+        ),
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '系列（有好幾季時填）'),
+          React.createElement('div', { className: 'series-row' },
+            React.createElement('input', { className: 'form-input', list: 'series-suggest', value: form.seriesName, onChange: set('seriesName'), placeholder: '如：機智醫生生活' }),
+            React.createElement('span', null, '第'),
+            React.createElement('input', { className: 'form-input series-no', type: 'number', inputMode: 'decimal', min: 0, value: form.season, onChange: set('season'), placeholder: '1' }),
+            React.createElement('span', null, '季')),
+          React.createElement('datalist', { id: 'series-suggest' }, seriesSuggest.slice(0, 80).map(n => React.createElement('option', { key: n, value: n }))),
+          React.createElement('div', { className: 'settings-hint', style: { margin: '6px 0 0' } }, '同一個系列名稱的劇會連在一起。可以直接選第 1 季的劇名，那部也會自動標成第 1 季。')
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '類型'),
@@ -5889,7 +6118,7 @@ function BookLogPanel({ book, showToast }) {
   );
 }
 
-function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
+function DramaDetail({ item, onClose, onEdit, onPerson, showToast, dramas = [], onOpenDrama }) {
   const heroCover = dramaCover(item);
   const heroTint = usePhotoTint(heroCover);
   const heroBand = heroTint
@@ -5997,6 +6226,9 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast }) {
           )
         ),
         React.createElement(AwardShelf, { item }),
+        onOpenDrama && seriesOf(item, dramas).length > 1 && React.createElement(React.Fragment, null,
+          React.createElement('hr', { className: 'detail-divider' }),
+          React.createElement(SeriesStrip, { item, dramas, onOpen: onOpenDrama })),
         item.status !== 'upcoming' && React.createElement(React.Fragment, null,
           React.createElement('hr', { className: 'detail-divider' }),
           React.createElement('div', { className: 'detail-notes-title' }, isRewatch(item) ? `觀看進度・第 ${(parseInt(item.watchCount) || 0) + 1} 輪` : '觀看進度'),
@@ -7213,6 +7445,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     detailItem && React.createElement(DramaDetail, {
       showToast,
       item: items.find(i => i.id === detailItem.id) || detailItem, onClose: () => setDetailItem(null),
+      dramas: items, onOpenDrama: d => setDetailItem(d),
       onEdit: i => { setDetailItem(null); setEditItem(i); setShowForm(true); },
       onPerson: (name, role) => {
         const map = role === '導演' ? directorMap : role === '編劇' ? writerMap : castMap;
