@@ -1497,6 +1497,18 @@
   .series-card.on .series-name { color: var(--accent); }
   .series-sub { font-size: 0.68rem; color: var(--text3); }
 
+
+  .cast-more-btn { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 10px; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--bg2); color: var(--text2); font-family: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
+  .cast-more-btn i { transition: transform 0.2s; font-size: 0.8rem; }
+  .cast-more-btn.open i { transform: rotate(90deg); }
+  .cast-more-btn span { margin-left: auto; font-size: 0.75rem; color: var(--text3); }
+  .pp-roles { display: inline-flex; gap: 4px; margin-top: 8px; padding: 3px; border-radius: 20px; background: var(--bg2); border: 1px solid var(--border); }
+  .pp-role { border: none; background: none; color: var(--text2); font-family: inherit; font-size: 0.85rem; padding: 5px 14px; border-radius: 16px; cursor: pointer; }
+  .pp-role span { margin-left: 5px; font-size: 0.75rem; color: var(--text3); }
+  .pp-role.on { background: var(--accent); color: #fff; }
+  .pp-role.on span { color: rgba(255,255,255,0.8); }
+
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-row-2 .form-group { min-width: 0; }
@@ -4525,6 +4537,119 @@ function wikiCellText(td) {
   return c.textContent.replace(/\[[^\]]*\]/g, '').trim();
 }
 
+// 把有 rowspan / colspan 的表格攤平成方格，合併的格子會重複出現在每一列
+function tableGrid(table) {
+  const grid = [];
+  [...table.rows].forEach((tr, r) => {
+    grid[r] = grid[r] || [];
+    let c = 0;
+    [...tr.cells].forEach(cell => {
+      while (grid[r][c]) c++;
+      const rs = Math.min(parseInt(cell.getAttribute('rowspan')) || 1, 60), cs = Math.min(parseInt(cell.getAttribute('colspan')) || 1, 20);
+      for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) {
+        grid[r + i] = grid[r + i] || [];
+        grid[r + i][c + j] = cell;
+      }
+      c += cs;
+    });
+  });
+  return grid;
+}
+// 每個表格／清單前面最近的標題（主要演員、客串演員…）
+function sectionedNodes(docu, selector) {
+  const out = [];
+  let heading = '';
+  const walker = docu.createTreeWalker(docu.body, NodeFilter.SHOW_ELEMENT);
+  for (let n = walker.currentNode; n; n = walker.nextNode()) {
+    if (/^H[2-5]$/.test(n.tagName)) heading = n.textContent.replace(/\[[^\]]*\]|編輯|编辑|edit/gi, '').trim();
+    else if (n.matches && n.matches(selector)) out.push({ node: n, heading });
+  }
+  return out;
+}
+const billingFromHeading = h =>
+  /客串|特別演出|特別出演|特别出演|特别演出|友情|特邀|cameo|special|특별|우정/i.test(h) ? 'special'
+  : /次要|其他|配角|周邊|周边|支援|supporting|recurring|助演|조연|주변/i.test(h) ? 'support'
+  : /主要|主演|主角|main|주연|주요/i.test(h) ? 'main' : '';
+const isCastHeading = h => /演員|演员|角色|cast|출연|등장인물|キャスト|登場人物/i.test(h);
+
+function wikiCastTable(docu) {
+  const rows = [];
+  const push = (name, role, billing) => {
+    name = cleanName(name); role = cleanName(role || '').split(/[\n／/、]/)[0].trim();
+    if (!name || name.length > 20) return;
+    const old = rows.find(r => r.name === name);
+    if (old) { if (!old.role && role) old.role = role; return; }
+    rows.push({ name, role, billing });
+  };
+  sectionedNodes(docu, 'table.wikitable').forEach(({ node, heading }) => {
+    const grid = tableGrid(node);
+    const head = (grid[0] || []).map(c => c ? wikiCellText(c) : '');
+    const ai = head.findIndex(h => /^(演員|演员|飾演者|饰演者|演出者|actor|cast|배우|俳優|キャスト)/i.test(h));
+    const ri = head.findIndex(h => /^(角色|飾演|饰演|角色名|character|role|역할|배역|役名|役)/i.test(h));
+    if (ai < 0 || ri < 0) return;
+    const billing = billingFromHeading(heading);
+    grid.slice(1).forEach(row => {
+      if (!row[ai] || !row[ri] || row[ai] === row[ri]) return;
+      const names = wikiCellList(row[ai]);
+      if (names.length) push(names[0], wikiCellList(row[ri])[0] || '', billing);
+    });
+  });
+  // 也支援「任時完 飾演 奇善謙」這種清單寫法
+  sectionedNodes(docu, 'li').forEach(({ node, heading }) => {
+    if (!isCastHeading(heading) || node.closest('table, .navbox, .reflist, .toc')) return;
+    const t = node.textContent.replace(/\[[^\]]*\]/g, '').split('\n')[0];
+    const m = t.match(/^\s*([^：:，,（(]{1,20}?)\s*(?:飾演|饰演|飾|饰|as)\s*([^：:，,；;（(\s]{1,20})/i);
+    if (m) push(m[1], m[2], billingFromHeading(heading));
+  });
+  return rows;
+}
+
+// 只帶入 app 裡有列出的典禮
+const WIKI_CEREMONY_NAME = { '台灣影評人協會': '台灣影評人協會獎', KBS: 'KBS演技大賞', MBC: 'MBC演技大賞', SBS: 'SBS演技大賞', '白玉蘭獎': '上海電視節白玉蘭獎' };
+function wikiAwards(docu, title) {
+  const out = [];
+  docu.querySelectorAll('table.wikitable').forEach(table => {
+    const grid = tableGrid(table);
+    const head = (grid[0] || []).map(c => c ? wikiCellText(c) : '');
+    const col = {};
+    head.forEach((h, i) => {
+      if (col.result == null && /結果|结果|result|결과/i.test(h)) col.result = i;
+      else if (col.year == null && /^(年度|年份|年|year|연도)/i.test(h)) col.year = i;
+      else if (col.who == null && /入圍|入围|提名者|得獎者|得奖者|獲獎者|获奖者|nominee|recipient|候選|候选|對象|对象|수상자|후보/i.test(h)) col.who = i;
+      else if (col.cat == null && /名稱|名称|類別|类别|category|部門|部门|부문/i.test(h)) col.cat = i;
+      else if (col.cer == null && /頒獎|颁奖|典禮|典礼|單位|单位|ceremony|award|獎項|奖项|시상식/i.test(h)) col.cer = i;
+      else if (col.cat == null && /獎項|奖项|award/i.test(h)) col.cat = i;
+    });
+    if (col.result == null || col.cer == null) return;
+    grid.slice(1).forEach(row => {
+      const txt = i => (i != null && row[i]) ? wikiCellText(row[i]) : '';
+      const cerText = txt(col.cer);
+      const key = trophyKeyFor(cerText.replace(/亞洲内容/g, '亞洲內容'));
+      if (!key) return;
+      const ceremony = WIKI_CEREMONY_NAME[key] || key;
+      const res = txt(col.result);
+      const result = /獲獎|获奖|得獎|得奖|勝出|won|winner|수상/i.test(res) ? 'won' : /提名|入圍|入围|nominated|후보/i.test(res) ? 'nominated' : '';
+      if (!result) return;
+      let category = txt(col.cat);
+      if (!category || row[col.cat] === row[col.cer]) category = '';
+      const ed = (cerText.match(/第\s*(\d{1,3})\s*[屆届回]/) || [])[1] || '';
+      let year = (txt(col.year).match(/(19|20)\d{2}/) || [])[0] || (cerText.match(/(19|20)\d{2}/) || [])[0] || '';
+      const off = AWARD_YEAR_OFFSET[ceremony];
+      let editionNo = ed;
+      if (!editionNo && year && off) editionNo = String(+year - off);
+      if (!year && editionNo && off) year = String(+editionNo + off);
+      let person = '';
+      if (col.who != null && row[col.who]) {
+        const whoText = wikiCellText(row[col.who]);
+        if (!(title && whoText.replace(/[《》〈〉\s]/g, '').includes(title.replace(/\s/g, '')))) person = wikiCellList(row[col.who]).join(', ');
+      }
+      const a = { ceremony, editionNo, awardYear: year, category, person, result };
+      if (!out.some(b => b.ceremony === a.ceremony && b.category === a.category && b.person === a.person && b.awardYear === a.awardYear)) out.push(a);
+    });
+  });
+  return out;
+}
+
 async function fetchWikiDrama(input) {
   const ref = parseWikiInput(input);
   if (!ref) throw new Error('看不懂這個連結，請貼維基百科的網址');
@@ -4585,13 +4710,18 @@ async function fetchWikiDrama(input) {
     let m; while ((m = re.exec(t))) out.aliases.push(cleanName(m[1]));
   }
   out.aliases = [...new Set(out.aliases.filter(a => a && a !== out.title))].slice(0, 4);
+  try { out.castTable = wikiCastTable(docu); } catch (e) { console.error(e); out.castTable = []; }
+  try { out.awards = wikiAwards(docu, out.title); } catch (e) { console.error(e); out.awards = []; }
   return out;
 }
 async function wikiImageToCover(url) {
   const res = await fetch(url, { mode: 'cors' });
   if (!res.ok) throw new Error('img');
   const blob = await res.blob();
-  return compressImage(new File([blob], 'poster.jpg', { type: blob.type || 'image/jpeg' }));
+  if (!/^image\//.test(blob.type) || blob.size < 1500) throw new Error('not image');
+  const out = await compressImage(new File([blob], 'poster.jpg', { type: blob.type }));
+  if (!out || out.length < 2000) throw new Error('bad image');
+  return out;
 }
 
 function WikiImport({ onData }) {
@@ -4669,6 +4799,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
   const [awards, setAwards] = useState(() => awardList(item));
   const [castRoles, setCastRoles] = useState(() => item?.castRoles || {});
   const [castBilling, setCastBilling] = useState(() => item?.castBilling || {});
+  const [castOpen, setCastOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(item?.coverUrl || '');
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -4699,11 +4830,30 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     fillTags('director', data.director, '導演');
     fillTags('writer', data.writer, '編劇');
     fillTags('cast', data.cast, '演員');
+    // 演員表：主要演員裡還沒列到的補上，角色名和戲份只補空的
+    const table = data.castTable || [];
+    if (table.length) {
+      const names = splitTags(next.cast);
+      const extra = table.filter(r => (r.billing === 'main' || !names.length) && !names.includes(r.name)).map(r => r.name);
+      if (extra.length) { next.cast = [...names, ...extra].join(', '); if (!filled.includes('演員')) filled.push('演員'); }
+      const all = splitTags(next.cast);
+      const roleAdd = {}, billAdd = {};
+      table.forEach(r => {
+        if (!all.includes(r.name)) return;
+        if (r.role && !(castRoles[r.name] || '').trim()) roleAdd[r.name] = r.role;
+        if (r.billing && r.billing !== 'main' && !castBilling[r.name]) billAdd[r.name] = r.billing;
+      });
+      if (Object.keys(roleAdd).length) { setCastRoles(c => ({ ...c, ...roleAdd })); filled.push(`角色名 ${Object.keys(roleAdd).length} 位`); }
+      if (Object.keys(billAdd).length) { setCastBilling(c => ({ ...c, ...billAdd })); filled.push('戲份'); }
+    }
     fillStr('totalEps', data.totalEps, '總集數');
     setForm(next);
     const newAliases = (data.aliases || []).filter(a => !aliases.includes(a) && a !== next.title);
     if (newAliases.length) { setAliases(a => [...a, ...newAliases]); filled.push('別名'); }
     if (data.cover && !covers.length) { setCovers([data.cover]); filled.push('海報'); }
+    const newAwards = (data.awards || []).filter(a => !awards.some(b => ceremonyKey(b.ceremony) === ceremonyKey(a.ceremony)
+      && (b.category || '') === a.category && splitTags(b.person).join() === splitTags(a.person).join()));
+    if (newAwards.length) { setAwards(v => [...v, ...newAwards]); filled.push(`獎項 ${newAwards.length} 筆`); }
     return filled;
   };
   const seriesSuggest = [...new Set([...dramas.map(d => d.seriesName), ...dramas.map(d => d.title)].filter(Boolean))].filter(n => n !== form.title);
@@ -4789,8 +4939,15 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
           React.createElement('label', null, '演員'),
           React.createElement(TagInput, { value: form.cast, onChange: v => setForm(f => ({ ...f, cast: v })), suggestions: castSuggest, placeholder: '輸入名字後按 Enter', reorderable: true }),
           splitTags(form.cast).length > 1 && React.createElement('div', { className: 'settings-hint', style: { margin: '6px 0 0' } }, '點一下演員名字，可以用左右箭頭調整順序'),
-          React.createElement(CastRolesInput, { cast: form.cast, roles: castRoles, onChange: setCastRoles, billing: castBilling, onBilling: setCastBilling }),
-          form.cast.trim() && React.createElement(CastNationEditor, { castStr: form.cast, db })
+          form.cast.trim() && React.createElement('button', { type: 'button', className: 'cast-more-btn' + (castOpen ? ' open' : ''), onClick: () => setCastOpen(v => !v) },
+            React.createElement('i', { className: 'ph-bold ph-caret-right' }),
+            '角色名・戲份・國籍性別',
+            React.createElement('span', null, (() => {
+              const n = splitTags(form.cast).filter(x => (castRoles[x] || '').trim()).length;
+              return n ? `已填 ${n} 位角色` : '';
+            })())),
+          castOpen && React.createElement(CastRolesInput, { cast: form.cast, roles: castRoles, onChange: setCastRoles, billing: castBilling, onBilling: setCastBilling }),
+          castOpen && form.cast.trim() && React.createElement(CastNationEditor, { castStr: form.cast, db })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '總集數'),
@@ -6449,7 +6606,7 @@ function PersonAwards({ works, personName, onOpen }) {
   );
 }
 
-function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, onPerson }) {
+function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, onPerson, roleCounts = [], onRole }) {
   const initial = person.name ? person.name.charAt(0) : '?';
   const done    = person.dramas.filter(hasWatched).length;
   const avgRating = person.dramas.filter(d => d.rating > 0).length
@@ -6565,7 +6722,11 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
       ),
       React.createElement('div', { className: 'pp-name-block' },
         React.createElement('div', { className: 'pp-name' }, person.name),
-        React.createElement('div', { className: 'author-count' }, role + '・共 ' + person.dramas.length + ' 部'),
+        roleCounts.length > 1 && onRole
+          ? React.createElement('div', { className: 'pp-roles' },
+              roleCounts.map(([r, n]) => React.createElement('button', { key: r, className: 'pp-role' + (r === role ? ' on' : ''), onClick: () => onRole(r) },
+                r, React.createElement('span', null, n))))
+          : React.createElement('div', { className: 'author-count' }, role + '・共 ' + person.dramas.length + ' 部'),
         (nationality || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
           nationality && React.createElement('span', null, nationality),
           gender && gender !== '不明' && React.createElement('span', null, gender))
@@ -7002,6 +7163,7 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const directorMap = {};
   const writerMap   = {};
   const castMap = {};
+  const roleMapOf = r => r === '導演' ? directorMap : r === '編劇' ? writerMap : castMap;
   items.forEach(item => {
     (item.director || '').split(',').map(d => d.trim()).filter(Boolean).forEach(name => {
       if (!directorMap[name]) directorMap[name] = [];
@@ -7420,8 +7582,10 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
       : dramaView === 'cinema' ? React.createElement(CinemaLog, { dramas: items, showToast, addSignal: cinemaAdd, onOpenDrama: d => setDetailItem(d) })
       : renderDramas(),
     personPage && React.createElement(PersonPage, {
-      key: personPage.name + personPage.role,
-      person: personPage, role: personPage.role,
+      key: personPage.name,
+      person: { ...personPage, dramas: roleMapOf(personPage.role)[personPage.name] || personPage.dramas || [] }, role: personPage.role,
+      roleCounts: ['演員', '導演', '編劇'].map(r => [r, (roleMapOf(r)[personPage.name] || []).length]).filter(([, n]) => n > 0),
+      onRole: r => setPersonPage(p => ({ ...p, role: r })),
       onClose: () => setPersonPage(null),
       onDramaClick: d => setDetailItem(d),
       db, peopleData,
