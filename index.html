@@ -1057,9 +1057,9 @@
   .cover-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .cover-tile { position: relative; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--bg3); }
   .cover-tile.main { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .cover-tile-img { width: 100%; height: 100%; padding: 0; border: none; background: none; cursor: pointer; display: block; }
+  .cover-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: none; background: none; cursor: pointer; display: block; }
   .cover-tile-img:disabled { cursor: default; }
-  .cover-tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-tile-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .cover-tile-badge {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; text-align: center;
     background: var(--accent); color: #fff; font-size: 0.62rem;
@@ -1508,6 +1508,17 @@
   .pp-role span { margin-left: 5px; font-size: 0.75rem; color: var(--text3); }
   .pp-role.on { background: var(--accent); color: #fff; }
   .pp-role.on span { color: rgba(255,255,255,0.8); }
+
+
+  .wiki-import-opt { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.78rem; color: var(--text2); }
+  .wiki-import-opt input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .cover-tile-broken { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 0.7rem; color: var(--text3); text-align: center; pointer-events: none; }
+  .cover-tile-broken i { font-size: 1.6rem; }
+  .cover-tile.broken { outline-color: #b97a6e; }
+  .costar-list .pp-link { text-align: left; }
+  .costar-list li { overflow-wrap: anywhere; }
+  .costar-list.wide { columns: 1; }
 
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -4264,6 +4275,8 @@ function CoverManager({ covers: rawCovers, onChange: rawOnChange }) {
   const covers = [...new Set(rawCovers)];
   const onChange = list => rawOnChange([...new Set(list)]);
   const [busy, setBusy] = useState(false);
+  const [broken, setBroken] = useState({});
+  const markBroken = c => setBroken(b => ({ ...b, [coverKey(c)]: true }));
   const MAX = 8;
   const addFiles = async e => {
     const files = [...e.target.files].slice(0, MAX - covers.length);
@@ -4278,14 +4291,15 @@ function CoverManager({ covers: rawCovers, onChange: rawOnChange }) {
   };
   return React.createElement('div', null,
     React.createElement('div', { className: 'cover-grid' },
-      covers.map((c, i) => React.createElement('div', { key: coverKey(c), className: 'cover-tile' + (i === 0 ? ' main' : '') },
+      covers.map((c, i) => React.createElement('div', { key: coverKey(c), className: 'cover-tile' + (i === 0 ? ' main' : '') + (broken[coverKey(c)] ? ' broken' : '') },
+        broken[coverKey(c)] && React.createElement('div', { className: 'cover-tile-broken' }, React.createElement('i', { className: 'ph-duotone ph-image-broken' }), '讀不到這張'),
         i === 0
-          ? React.createElement('div', { className: 'cover-tile-img' }, React.createElement('img', { src: c, alt: '主海報' }))
+          ? React.createElement('div', { className: 'cover-tile-img' }, React.createElement('img', { src: c, alt: '主海報', onError: () => markBroken(c) }))
           : React.createElement('button', {
               type: 'button', className: 'cover-tile-img',
               onClick: () => onChange([c, ...covers.filter((_, j) => j !== i)]),
               'aria-label': '設為主海報'
-            }, React.createElement('img', { src: c, alt: '' })),
+            }, React.createElement('img', { src: c, alt: '', onError: () => markBroken(c) })),
         i === 0 && React.createElement('span', { className: 'cover-tile-badge' }, '主海報'),
         React.createElement('button', {
           type: 'button', className: 'cover-tile-x', 'aria-label': '刪除這張海報',
@@ -4518,13 +4532,22 @@ const WIKI_FIELDS = {
   date:     [/^(首播|播出日期|首播日期|播放日期|播出時間|播出时间|original release|release date|방송 기간|放送期間|上映日期|上映)$/i],
   country:  [/^(製作國家\/地區|制作国家\/地区|製作國家|制作国家|國家\/地區|国家\/地区|產地|产地|country of origin|country|방송 국가|제작 국가)$/i],
   runtime:  [/^(片長|片长|每集長度|每集长度|running time|runtime)$/i],
+  language: [/^(語言|语言|原始語言|原始语言|language|original language)$/i],
 };
 const TYPE_BY_COUNTRY = [[/韓|韩|korea|한국/i, '韓劇'], [/日本|japan/i, '日劇'], [/臺灣|台灣|台湾|taiwan/i, '台劇'],
   [/中國|中国|china/i, '陸劇'], [/泰國|泰国|thai/i, '泰劇'], [/美國|美国|united states/i, '美劇'], [/英國|英国|united kingdom/i, '英劇']];
 const cleanName = s => s.replace(/\[[^\]]*\]/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/^[\s・·•]+|[\s・·•]+$/g, '').trim();
 
 // 把資訊框的一格拆成很多個名字（換行、清單、頓號都算分隔）
+// 名字 → 維基條目名稱（之後用來查英文原名）
+let WIKI_LINKS = {};
+const wikiLinkTitle = a => {
+  const t = a && a.getAttribute('title');
+  if (!t || /頁面不存在|页面不存在|page does not exist/i.test(t)) return '';
+  return t;
+};
 function wikiCellList(td) {
+  td.querySelectorAll('a').forEach(a => { const n = cleanName(a.textContent), t = wikiLinkTitle(a); if (n && t && !WIKI_LINKS[n]) WIKI_LINKS[n] = t; });
   const c = td.cloneNode(true);
   c.querySelectorAll('sup, style, .reference, .mw-ref, .noprint').forEach(n => n.remove());
   c.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
@@ -4598,8 +4621,12 @@ function wikiCastTable(docu) {
   sectionedNodes(docu, 'li').forEach(({ node, heading }) => {
     if (!isCastHeading(heading) || node.closest('table, .navbox, .reflist, .toc')) return;
     const t = node.textContent.replace(/\[[^\]]*\]/g, '').split('\n')[0];
-    const m = t.match(/^\s*([^：:，,（(]{1,20}?)\s*(?:飾演|饰演|飾|饰|as)\s*([^：:，,；;（(\s]{1,20})/i);
-    if (m) push(m[1], m[2], billingFromHeading(heading));
+    const m = t.match(/^\s*([^：:，,（(]{1,30}?)\s*(?:飾演|饰演|飾|饰|as)\s*([^：:，,；;（(]{1,30})/i);
+    if (m) {
+      const a = node.querySelector('a'), lt = wikiLinkTitle(a);
+      if (a && lt && cleanName(a.textContent) === cleanName(m[1]) && !WIKI_LINKS[cleanName(m[1])]) WIKI_LINKS[cleanName(m[1])] = lt;
+      push(m[1], m[2].trim(), billingFromHeading(heading));
+    }
   });
   return rows;
 }
@@ -4608,10 +4635,12 @@ function wikiCastTable(docu) {
 const WIKI_CEREMONY_NAME = { '台灣影評人協會': '台灣影評人協會獎', KBS: 'KBS演技大賞', MBC: 'MBC演技大賞', SBS: 'SBS演技大賞', '白玉蘭獎': '上海電視節白玉蘭獎' };
 function wikiAwards(docu, title) {
   const out = [];
-  docu.querySelectorAll('table.wikitable').forEach(table => {
+  sectionedNodes(docu, 'table.wikitable').forEach(({ node: table, heading }) => {
     const grid = tableGrid(table);
     const head = (grid[0] || []).map(c => c ? wikiCellText(c) : '');
     const col = {};
+    // 表格上面的標題就是典禮名稱（例：「臺北電影獎」底下一張表），這時「獎項」欄是類別
+    const headingCer = trophyKeyFor(String(heading || '').replace(/臺/g, '台'));
     // 第一輪：明確的欄位（結果、年份、入圍者、典禮名稱）
     head.forEach((h, i) => {
       if (col.result == null && /結果|结果|result|결과/i.test(h)) col.result = i;
@@ -4623,21 +4652,22 @@ function wikiAwards(docu, title) {
     head.forEach((h, i) => {
       if (Object.values(col).includes(i)) return;
       if (col.cat == null && col.cer != null && /獎項|奖项|名稱|名称|類別|类别|category|部門|部门|부문|award/i.test(h)) col.cat = i;
+      else if (col.cat == null && headingCer && col.cer == null && /獎項|奖项|名稱|名称|類別|类别|category|award/i.test(h)) col.cat = i;
       else if (col.cer == null && /獎項|奖项|award/i.test(h)) col.cer = i;
       else if (col.cat == null && /名稱|名称|類別|类别|category|部門|部门|부문/i.test(h)) col.cat = i;
     });
-    if (col.result == null || col.cer == null) return;
+    if (col.result == null || (col.cer == null && !headingCer)) return;
     grid.slice(1).forEach(row => {
       const txt = i => (i != null && row[i]) ? wikiCellText(row[i]) : '';
-      const cerText = txt(col.cer);
-      const key = trophyKeyFor(cerText.replace(/亞洲内容/g, '亞洲內容'));
+      const cerText = (col.cer != null ? txt(col.cer) : '') || heading || '';
+      const key = trophyKeyFor(cerText.replace(/亞洲内容/g, '亞洲內容').replace(/臺/g, '台')) || (col.cer == null ? headingCer : null);
       if (!key) return;
       const ceremony = WIKI_CEREMONY_NAME[key] || key;
       const res = txt(col.result);
       const result = /獲獎|获奖|得獎|得奖|勝出|won|winner|수상/i.test(res) ? 'won' : /提名|入圍|入围|nominated|후보/i.test(res) ? 'nominated' : '';
       if (!result) return;
       let category = txt(col.cat);
-      if (!category || row[col.cat] === row[col.cer]) category = '';
+      if (!category || (col.cer != null && row[col.cat] === row[col.cer])) category = '';
       const ed = (cerText.match(/第\s*(\d{1,3})\s*[屆届回]/) || [])[1] || '';
       let year = (txt(col.year).match(/(19|20)\d{2}/) || [])[0] || (cerText.match(/(19|20)\d{2}/) || [])[0] || '';
       const off = AWARD_YEAR_OFFSET[ceremony];
@@ -4647,7 +4677,8 @@ function wikiAwards(docu, title) {
       let person = '';
       if (col.who != null && row[col.who]) {
         const whoText = wikiCellText(row[col.who]);
-        if (!(title && whoText.replace(/[《》〈〉\s]/g, '').includes(title.replace(/\s/g, '')))) person = wikiCellList(row[col.who]).join(', ');
+        const isWork = /^\s*[《〈「]/.test(whoText) || (title && whoText.replace(/[《》〈〉\s]/g, '').includes(title.replace(/\s/g, '')));
+        if (!isWork) person = wikiCellList(row[col.who]).join(', ');
       }
       const a = { ceremony, editionNo, awardYear: year, category, person, result };
       if (!out.some(b => b.ceremony === a.ceremony && b.category === a.category && b.person === a.person && b.awardYear === a.awardYear)) out.push(a);
@@ -4656,7 +4687,8 @@ function wikiAwards(docu, title) {
   return out;
 }
 
-async function fetchWikiDrama(input) {
+async function fetchWikiDrama(input, opts = {}) {
+  WIKI_LINKS = {};
   const ref = parseWikiInput(input);
   if (!ref) throw new Error('看不懂這個連結，請貼維基百科的網址');
   const variant = ref.lang === 'zh' ? '&variant=zh-tw' : '';
@@ -4706,7 +4738,11 @@ async function fetchWikiDrama(input) {
     const hit = TYPE_BY_COUNTRY.find(([r]) => r.test(c));
     if (hit) out.type = hit[1];
   }
-  if (!found.eps && found.runtime && box && !/集/.test(wikiCellText(found.runtime))) out.type = '電影';
+  if (!found.eps && found.runtime && box && !/集/.test(wikiCellText(found.runtime))) out.type = out.type ? out.type.replace(/劇$/, '影') : '電影';
+  const countryText = found.country ? wikiCellText(found.country) : '';
+  const langText = found.language ? wikiCellText(found.language) : '';
+  out.western = /美國|美国|英國|英国|加拿大|澳大利亞|澳大利亚|澳洲|紐西蘭|新西兰|愛爾蘭|爱尔兰/.test(countryText)
+    || (/英語|英语|English/i.test(langText) && !/韓|韩|日本|中|臺|台|泰/.test(countryText));
 
   // 第一段裡的「韓語：런온」「英語：Run On」也當別名
   const lead = [...docu.querySelectorAll('.mw-parser-output > p')].find(p => p.textContent.trim().length > 20);
@@ -4718,7 +4754,42 @@ async function fetchWikiDrama(input) {
   out.aliases = [...new Set(out.aliases.filter(a => a && a !== out.title))].slice(0, 4);
   try { out.castTable = wikiCastTable(docu); } catch (e) { console.error(e); out.castTable = []; }
   try { out.awards = wikiAwards(docu, out.title); } catch (e) { console.error(e); out.awards = []; }
+  // 英美作品：人名換成英文原名（用中文條目連到的英文條目名稱）
+  if (ref.lang === 'zh' && out.western && opts.originalNames !== false) {
+    try { await wikiEnglishNames(out); } catch (e) { console.error(e); }
+  }
   return out;
+}
+async function wikiEnglishNames(out) {
+  const names = new Set([...(out.director || []), ...(out.writer || []), ...(out.cast || []),
+    ...(out.castTable || []).map(r => r.name), ...(out.awards || []).flatMap(a => splitTags(a.person))]);
+  const titles = [...new Set([...names].map(n => WIKI_LINKS[n]).filter(Boolean))];
+  if (!titles.length) return;
+  const en = {};
+  for (let i = 0; i < titles.length; i += 50) {
+    const chunk = titles.slice(i, i + 50);
+    const url = `https://zh.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=langlinks&lllang=en&lllimit=max&redirects=1&titles=${encodeURIComponent(chunk.join('|'))}`;
+    const json = await (await fetch(url)).json();
+    const q = json.query || {};
+    const back = {};
+    [...(q.normalized || []), ...(q.redirects || [])].forEach(r => { back[r.to] = back[r.from] || r.from; back[r.to + '#'] = r.to; });
+    Object.values(q.pages || {}).forEach(pg => {
+      const ll = (pg.langlinks || [])[0];
+      if (!ll) return;
+      const name = (ll['*'] || ll.title || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (!name) return;
+      en[pg.title] = name;
+      let k = pg.title; while (back[k] && back[k] !== k) { k = back[k]; en[k] = name; }
+    });
+  }
+  const conv = n => (WIKI_LINKS[n] && en[WIKI_LINKS[n]]) || n;
+  const mapList = arr => arr && [...new Set(arr.map(conv))];
+  out.director = mapList(out.director); out.writer = mapList(out.writer); out.cast = mapList(out.cast);
+  if (out.castTable) {
+    const seen = new Set();
+    out.castTable = out.castTable.map(r => ({ ...r, name: conv(r.name) })).filter(r => !seen.has(r.name) && seen.add(r.name));
+  }
+  if (out.awards) out.awards = out.awards.map(a => ({ ...a, person: splitTags(a.person).map(conv).join(', ') }));
 }
 async function wikiImageToCover(url) {
   const res = await fetch(url, { mode: 'cors' });
@@ -4737,19 +4808,23 @@ async function wikiImageToCover(url) {
   return out;
 }
 
-function WikiImport({ onData }) {
+const imageOk = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im.naturalWidth > 0); im.onerror = () => ok(false); im.src = src; setTimeout(() => ok(false), 8000); });
+function WikiImport({ onData, currentCover }) {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [origNames, setOrigNames] = useState(() => readPref('wikiOrigNames', '1') !== '0');
   const go = async () => {
     if (!url.trim()) return;
     setBusy(true); setMsg('');
     try {
-      const data = await fetchWikiDrama(url);
+      const data = await fetchWikiDrama(url, { originalNames: origNames });
       // 先抓大一點的海報，失敗就用原本的尺寸
       for (const u of [data.imageUrl, data.imageFallback].filter(Boolean)) {
         try { data.cover = await wikiImageToCover(u); break; } catch (e) {}
       }
+      // 原本的主海報讀不出來的話，用維基的海報換掉
+      if (data.cover && currentCover) data.coverBroken = !(await imageOk(currentCover));
       const filled = onData(data);
       setMsg(filled.length ? '已填入：' + filled.join('、') + '（原本有填的不會被蓋掉）' : '沒有可以補上的資料，原本的欄位都已經有填了');
       setUrl('');
@@ -4762,6 +4837,9 @@ function WikiImport({ onData }) {
       React.createElement('input', { className: 'form-input', value: url, onChange: e => setUrl(e.target.value), placeholder: '貼上維基百科連結，自動填資料',
         onKeyDown: e => e.key === 'Enter' && (e.preventDefault(), go()) }),
       React.createElement('button', { type: 'button', className: 'btn-primary', onClick: go, disabled: busy || !url.trim() }, busy ? '讀取中…' : '匯入')),
+    React.createElement('label', { className: 'wiki-import-opt' },
+      React.createElement('input', { type: 'checkbox', checked: origNames, onChange: e => { setOrigNames(e.target.checked); writePref('wikiOrigNames', e.target.checked ? '1' : '0'); } }),
+      '英美作品的人名用英文原名'),
     msg && React.createElement('div', { className: 'wiki-import-msg' }, msg));
 }
 
@@ -4863,7 +4941,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     setForm(next);
     const newAliases = (data.aliases || []).filter(a => !aliases.includes(a) && a !== next.title);
     if (newAliases.length) { setAliases(a => [...a, ...newAliases]); filled.push('別名'); }
-    if (data.cover && !covers.length) { setCovers([data.cover]); filled.push('海報'); }
+    if (data.cover && (!covers.length || data.coverBroken)) { setCovers(c => data.coverBroken ? [data.cover, ...c.slice(1)] : [data.cover]); filled.push('海報'); }
     const newAwards = (data.awards || []).filter(a => !awards.some(b => ceremonyKey(b.ceremony) === ceremonyKey(a.ceremony)
       && (b.category || '') === a.category && splitTags(b.person).join() === splitTags(a.person).join()));
     if (newAwards.length) { setAwards(v => [...v, ...newAwards]); filled.push(`獎項 ${newAwards.length} 筆`); }
@@ -4905,7 +4983,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
         React.createElement('button', { className: 'modal-close', onClick: onClose }, '✕')
       ),
       React.createElement('div', { className: 'form-grid' },
-        React.createElement(WikiImport, { onData: applyWiki }),
+        React.createElement(WikiImport, { onData: applyWiki, currentCover: covers[0] }),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '劇名'),
           React.createElement('input', { className: 'form-input', value: form.title, onChange: set('title'), placeholder: '劇名' })
@@ -6289,7 +6367,8 @@ function BookLogPanel({ book, showToast }) {
 }
 
 function DramaDetail({ item, onClose, onEdit, onPerson, showToast, dramas = [], onOpenDrama }) {
-  const heroCover = dramaCover(item);
+  const [heroBroken, setHeroBroken] = useState('');
+  const heroCover = dramaCover(item) && heroBroken !== dramaCover(item) ? dramaCover(item) : '';
   const heroTint = usePhotoTint(heroCover);
   const heroBand = heroTint
     ? `linear-gradient(115deg, hsl(${heroTint.h} ${heroTint.s}% 40%), hsl(${(heroTint.h + 20) % 360} ${heroTint.s}% 16%))`
@@ -6357,7 +6436,7 @@ function DramaDetail({ item, onClose, onEdit, onPerson, showToast, dramas = [], 
         heroCover && React.createElement('div', { className: 'hero-blur', style: { backgroundImage: `url("${heroCover}")` } }),
         heroCover && React.createElement('div', { className: 'hero-blur-fade' }),
         heroCover
-          ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: heroCover, alt: '', style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
+          ? React.createElement('img', { className: 'drama-detail-hero-img img-zoomable', src: heroCover, alt: '', onError: () => setHeroBroken(heroCover), style: { opacity: imgOpacity }, onClick: e => { e.stopPropagation(); setLightbox(true); } })
           : React.createElement('div', { className: 'drama-detail-hero-placeholder' }, '🎬'),
         React.createElement('button', { className: 'drama-detail-close', onClick: onClose }, '✕')
       ),
@@ -6980,7 +7059,7 @@ function CoStars({ person, role, peopleData, onPerson, onOpenWork, selfPhoto, se
               topData.photoUrl
                 ? React.createElement('img', { src: topData.photoUrl, alt: '', style: { objectPosition: `${avatarPos(topData).x}% ${avatarPos(topData).y}%` } })
                 : React.createElement('span', null, top.charAt(0))),
-            React.createElement('ol', { className: 'costar-list' },
+            React.createElement('ol', { className: 'costar-list' + (list.some(n => n.length > 6 && /[A-Za-z]/.test(n)) ? ' wide' : '') },
               list.slice(0, LIMIT).map(n => React.createElement('li', { key: n },
                 React.createElement('button', { className: 'pp-link', onClick: () => setPick(n) }, n),
                 count[n] > 1 && React.createElement('span', { className: 'costar-n' }, '×' + count[n]))))
