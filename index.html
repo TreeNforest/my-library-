@@ -4612,13 +4612,19 @@ function wikiAwards(docu, title) {
     const grid = tableGrid(table);
     const head = (grid[0] || []).map(c => c ? wikiCellText(c) : '');
     const col = {};
+    // 第一輪：明確的欄位（結果、年份、入圍者、典禮名稱）
     head.forEach((h, i) => {
       if (col.result == null && /結果|结果|result|결과/i.test(h)) col.result = i;
-      else if (col.year == null && /^(年度|年份|年|year|연도)/i.test(h)) col.year = i;
+      else if (col.year == null && /^(年度|年份|年|屆數|届数|year|연도)/i.test(h)) col.year = i;
       else if (col.who == null && /入圍|入围|提名者|得獎者|得奖者|獲獎者|获奖者|nominee|recipient|候選|候选|對象|对象|수상자|후보/i.test(h)) col.who = i;
+      else if (col.cer == null && /大獎|大奖|頒獎|颁奖|典禮|典礼|單位|单位|主辦|主办|獎名|奖名|ceremony|시상식/i.test(h)) col.cer = i;
+    });
+    // 第二輪：獎項類別；如果沒有典禮欄，第一個「獎項」欄就當典禮
+    head.forEach((h, i) => {
+      if (Object.values(col).includes(i)) return;
+      if (col.cat == null && col.cer != null && /獎項|奖项|名稱|名称|類別|类别|category|部門|部门|부문|award/i.test(h)) col.cat = i;
+      else if (col.cer == null && /獎項|奖项|award/i.test(h)) col.cer = i;
       else if (col.cat == null && /名稱|名称|類別|类别|category|部門|部门|부문/i.test(h)) col.cat = i;
-      else if (col.cer == null && /頒獎|颁奖|典禮|典礼|單位|单位|ceremony|award|獎項|奖项|시상식/i.test(h)) col.cer = i;
-      else if (col.cat == null && /獎項|奖项|award/i.test(h)) col.cat = i;
     });
     if (col.result == null || col.cer == null) return;
     grid.slice(1).forEach(row => {
@@ -4719,7 +4725,14 @@ async function wikiImageToCover(url) {
   if (!res.ok) throw new Error('img');
   const blob = await res.blob();
   if (!/^image\//.test(blob.type) || blob.size < 1500) throw new Error('not image');
-  const out = await compressImage(new File([blob], 'poster.jpg', { type: blob.type }));
+  // 圖片讀不出來時不要一直卡在「讀取中」
+  const out = await Promise.race([
+    new Promise((ok, bad) => { const im = new Image(); const u = URL.createObjectURL(blob);
+      im.onload = () => { URL.revokeObjectURL(u); im.naturalWidth > 40 ? ok() : bad(new Error('tiny')); };
+      im.onerror = () => { URL.revokeObjectURL(u); bad(new Error('decode')); }; im.src = u; })
+      .then(() => compressImage(new File([blob], 'poster.jpg', { type: blob.type }))),
+    new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), 12000)),
+  ]);
   if (!out || out.length < 2000) throw new Error('bad image');
   return out;
 }
