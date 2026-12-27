@@ -2325,6 +2325,18 @@
   .font-btn.active { border-color: var(--accent); background: var(--bg3); color: var(--accent); }
   .font-btn b { display: block; font-size: 1.05rem; font-weight: 500; margin-bottom: 2px; color: var(--text); }
   .font-btn span { font-size: 0.72rem; }
+  /* 筆畫加粗（描邊）；圖示不加 */
+  html[data-weight="mid"] body  { -webkit-text-stroke: 0.25px currentColor; }
+  html[data-weight="bold"] body { -webkit-text-stroke: 0.5px currentColor; }
+  html[data-weight] [class*="ph-"], html[data-weight] img, html[data-weight] svg { -webkit-text-stroke: 0; }
+  .clarity-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.85rem; color: var(--text2); }
+  .clarity-row > span { width: 2.6em; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 18px; padding: 2px; }
+  .seg button { padding: 5px 14px; border-radius: 16px; font-size: 0.82rem; color: var(--text2); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .clarity-sample { margin-top: 6px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg2); color: var(--text); font-size: 0.95rem; }
+  .clarity-sample small { display: block; margin-top: 3px; color: var(--text3); font-size: 0.78rem; }
+  .pp-death { opacity: 0.9; }
   html[data-fontsize="xs"]  { font-size: 12px; }
   html[data-fontsize="sm"]  { font-size: 14px; }
   html[data-fontsize="md"]  { font-size: 16px; }
@@ -6566,10 +6578,13 @@ const AWARD_PICKER = ['金馬獎', '金鐘獎', '金曲獎', '台北電影獎', 
 /* 國籍可以多選，存成「台灣、美國」 */
 const splitNations = v => String(v || '').split(/[、,，\/／]+/).map(t => t.trim()).filter(Boolean);
 const joinNations = arr => [...new Set(arr)].join('、');
-const ageOf = bd => {
+// 2000年1月1日
+const fmtCnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[1]}年${+m[2]}月${+m[3]}日` : ''; };
+// 年齡；有給過世日期就算到那一天（享年）
+const ageOf = (bd, until) => {
   const m = String(bd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
-  const now = new Date();
+  const now = until && /^\d{4}-\d{2}-\d{2}$/.test(until) ? new Date(until + 'T00:00:00') : new Date();
   let a = now.getFullYear() - +m[1];
   if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) a--;
   return a >= 0 && a < 130 ? a : null;
@@ -6739,6 +6754,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
   const [photoUrl, setPhotoUrl]       = useState('');
   const [nationality, setNationality] = useState('');
   const [birthday, setBirthday] = useState('');
+  const [deathday, setDeathday] = useState('');
   const [gender, setGender]             = useState('');
   const [editingGender, setEditingGender] = useState(false);
   const [genderInput, setGenderInput]   = useState('');
@@ -6758,6 +6774,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
     setPhotoPos(avatarPos(cached));
     setNationality(cached.nationality || '');
     setBirthday(cached.birthday || '');
+    setDeathday(cached.deathday || '');
     setGender(cached.gender || '');
   }, [personId]);
   useEffect(() => {
@@ -6767,6 +6784,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
         setPhotoPos(avatarPos(snap.data()));
         setNationality(snap.data().nationality || '');
         setBirthday(snap.data().birthday || '');
+        setDeathday(snap.data().deathday || '');
         setGender(snap.data().gender || '');
       }
     }, () => {});
@@ -6824,7 +6842,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
   return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'modal person-modal' },
       editing && React.createElement(PersonEditModal, {
-        name: person.name, personId, photoUrl, photoPos, nationality, gender, birthday, peopleData,
+        name: person.name, personId, photoUrl, photoPos, nationality, gender, birthday, deathday, peopleData,
         onClose: () => setEditing(false)
       }),
       React.createElement('div', { className: 'pp-hero' },
@@ -6852,10 +6870,12 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
               roleCounts.map(([r, n]) => React.createElement('button', { key: r, className: 'pp-role' + (r === role ? ' on' : ''), onClick: () => onRole(r) },
                 r, React.createElement('span', null, n))))
           : React.createElement('div', { className: 'author-count' }, role + '・共 ' + person.dramas.length + ' 部'),
-        (nationality || birthday || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
+        (nationality || birthday || deathday || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
           splitNations(nationality).map(n => React.createElement('span', { key: n }, n)),
           birthday && React.createElement('span', null,
-            birthday.slice(0, 4) + '/' + (+birthday.slice(5, 7)) + '/' + (+birthday.slice(8, 10)) + (ageOf(birthday) != null ? `・${ageOf(birthday)} 歲` : '')),
+            (deathday ? '生於 ' : '') + fmtCnDate(birthday) + (!deathday && ageOf(birthday) != null ? `・${ageOf(birthday)} 歲` : '')),
+          deathday && React.createElement('span', { className: 'pp-death' },
+            '逝於 ' + fmtCnDate(deathday) + (ageOf(birthday, deathday) != null ? `・享年 ${ageOf(birthday, deathday)} 歲` : '')),
           gender && gender !== '不明' && React.createElement('span', null, gender))
       ),
       React.createElement(StatLine, { items: [
@@ -6874,8 +6894,9 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
 }
 
 /* ── 人物資料編輯：照片、頭像範圍、國籍、性別一次改完 ── */
-function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gender, birthday = '', peopleData = {}, onClose }) {
+function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gender, birthday = '', deathday = '', peopleData = {}, onClose }) {
   const [bday, setBday] = useState(birthday || '');
+  const [dday, setDday] = useState(deathday || '');
   const [photo, setPhoto] = useState(photoUrl || '');
   const [pos, setPos] = useState(photoPos || AVATAR_DEFAULT);
   const [nation, setNation] = useState(nationality || '');
@@ -6896,7 +6917,7 @@ function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gend
   const save = async () => {
     setSaving(true);
     try {
-      const data = { name, nationality: joinNations(splitNations(nation)), gender: gen, birthday: bday,
+      const data = { name, nationality: joinNations(splitNations(nation)), gender: gen, birthday: bday, deathday: dday,
         photoX: Math.round(pos.x * 10) / 10, photoY: Math.round(pos.y * 10) / 10, photoZoom: Math.round(pos.z * 100) / 100 };
       if (photo !== photoUrl) data.photoUrl = photo;
       await setDoc(doc(db, 'people', personId), data, { merge: true });
@@ -6947,8 +6968,17 @@ function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gend
           React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
             React.createElement('input', { type: 'date', className: 'form-input', style: { flex: '0 1 200px' }, value: bday, min: '1900-01-01', max: todayStr(),
               onChange: e => setBday(e.target.value) }),
-            ageOf(bday) != null && React.createElement('span', { style: { color: 'var(--text2)', fontSize: '0.85rem' } }, `今年 ${ageOf(bday)} 歲`),
-            bday && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setBday(''), 'aria-label': '清除生日' }, '✕'))
+            ageOf(bday, dday) != null && React.createElement('span', { style: { color: 'var(--text2)', fontSize: '0.85rem' } }, dday ? `享年 ${ageOf(bday, dday)} 歲` : `今年 ${ageOf(bday)} 歲`),
+            bday && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setBday(''), 'aria-label': '清除生日' }, '✕')),
+          bday && React.createElement('div', { className: 'settings-hint', style: { margin: '4px 0 0' } }, fmtCnDate(bday))
+        ),
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '卒年（過世才填）'),
+          React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+            React.createElement('input', { type: 'date', className: 'form-input', style: { flex: '0 1 200px' }, value: dday, min: bday || '1900-01-01', max: todayStr(),
+              onChange: e => setDday(e.target.value) }),
+            dday && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setDday(''), 'aria-label': '清除卒年' }, '✕')),
+          dday && React.createElement('div', { className: 'settings-hint', style: { margin: '4px 0 0' } }, fmtCnDate(dday))
         )
       ),
       React.createElement('div', { className: 'form-actions' },
@@ -9760,6 +9790,8 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [fontSize, setFontSize] = useState(() => localStorage.getItem('fontSize') || 'sm');
   const [appFont, setAppFont] = useState(() => readPref('appFont', 'cream'));
+  const [fontWeight, setFontWeight] = useState(() => readPref('fontWeight', 'normal'));
+  const [contrast, setContrast] = useState(() => readPref('textContrast', 'normal'));
   const [showNavMenu, setShowNavMenu] = useState(false);
   const [shelfView, setShelfView] = useState('books'); // 'books' | 'series' | 'wishlist'
   const [showAuthorView, setShowAuthorView] = useState(false);
@@ -9780,6 +9812,24 @@ function App() {
     document.documentElement.setAttribute('data-fontsize', fontSize);
     localStorage.setItem('fontSize', fontSize);
   }, [fontSize]);
+
+  /* 字體加粗：凝書體只有一種粗細，用描邊讓筆畫變粗 */
+  useEffect(() => {
+    document.documentElement.setAttribute('data-weight', fontWeight);
+    writePref('fontWeight', fontWeight);
+  }, [fontWeight]);
+  /* 文字對比：把灰色的次要文字往主要文字顏色拉近（換主題時要重算） */
+  useEffect(() => {
+    writePref('textContrast', contrast);
+    const b = document.body;
+    ['--text2', '--text3'].forEach(k => b.style.removeProperty(k));
+    if (contrast === 'normal') return;
+    const cs = getComputedStyle(document.documentElement);
+    const t = cs.getPropertyValue('--text').trim(), t2 = cs.getPropertyValue('--text2').trim(), t3 = cs.getPropertyValue('--text3').trim();
+    const k = contrast === 'high' ? [55, 45] : [30, 25];   // 次要文字保留的比例
+    if (t && t2) b.style.setProperty('--text2', `color-mix(in srgb, ${t2} ${k[0]}%, ${t})`);
+    if (t && t3) b.style.setProperty('--text3', `color-mix(in srgb, ${t3} ${k[1] + 15}%, ${t})`);
+  }, [contrast, theme]);
 
   /* 字體：黑體、宋體需要時才去載入 Google Fonts */
   useEffect(() => {
@@ -10173,6 +10223,21 @@ function App() {
           )
         ),
         React.createElement('div', { className: 'settings-section' },
+          React.createElement('div', { className: 'settings-section-title' }, '文字清晰度'),
+          React.createElement('div', { className: 'settings-hint', style: { margin: '0 0 8px' } }, '覺得字太細或太淡，可以調這兩個'),
+          React.createElement('div', { className: 'clarity-row' },
+            React.createElement('span', null, '筆畫'),
+            React.createElement('div', { className: 'seg' },
+              [['normal', '標準'], ['mid', '微粗'], ['bold', '粗']].map(([id, l]) =>
+                React.createElement('button', { key: id, className: fontWeight === id ? 'on' : '', onClick: () => setFontWeight(id) }, l)))),
+          React.createElement('div', { className: 'clarity-row' },
+            React.createElement('span', null, '對比'),
+            React.createElement('div', { className: 'seg' },
+              [['normal', '標準'], ['high', '清楚'], ['max', '最清楚']].map(([id, l]) =>
+                React.createElement('button', { key: id, className: contrast === id ? 'on' : '', onClick: () => setContrast(id) }, l)))),
+          React.createElement('div', { className: 'clarity-sample' }, '偽裝戀愛・看到第 7 集', React.createElement('small', null, '任時完 飾 尹伊俊（2026）'))
+        ),
+        React.createElement('div', { className: 'settings-section' },
           React.createElement('div', { className: 'settings-section-title' }, '字體大小'),
           React.createElement('div', { className: 'fontsize-grid' },
             [
@@ -10306,7 +10371,7 @@ function App() {
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
 
-try { document.documentElement.setAttribute('data-font', localStorage.getItem('appFont') || 'cream'); } catch (e) {}
+try { document.documentElement.setAttribute('data-font', localStorage.getItem('appFont') || 'cream'); document.documentElement.setAttribute('data-weight', localStorage.getItem('fontWeight') || 'normal'); } catch (e) {}
 /* 有地方出錯時，不要整個畫面變空白，而是顯示提示和重新整理按鈕 */
 class ErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
