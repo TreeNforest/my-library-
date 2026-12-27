@@ -76,7 +76,7 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html { font-size: 16px; scroll-behavior: smooth; }
   body {
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
@@ -121,7 +121,7 @@
     color: var(--text);
   }
   .logo-en {
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     font-size: 0.75rem; font-weight: 300;
     color: var(--text3); letter-spacing: 0.06em;
     white-space: nowrap;
@@ -142,7 +142,7 @@
     background: var(--accent);
     color: #fff;
     font-size: 0.85rem; letter-spacing: 0.05em;
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     transition: opacity var(--trans), transform var(--trans);
     white-space: nowrap;
   }
@@ -166,7 +166,7 @@
     transition: background var(--trans), border-color var(--trans);
   }
   .stat-num {
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     font-size: 2rem; font-weight: 300; line-height: 1;
     color: var(--accent);
   }
@@ -299,7 +299,7 @@
     padding: 5px 14px; border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--surface); color: var(--text2);
-    font-size: 0.82rem; font-family: 'CreamFont', serif;
+    font-size: 0.82rem; font-family: var(--app-font);
     transition: background var(--trans), border-color var(--trans), color var(--trans);
     cursor: pointer;
   }
@@ -400,7 +400,7 @@
     margin-bottom: 24px;
   }
   .modal-title {
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     font-size: 1.5rem; font-weight: 400;
     color: var(--text);
   }
@@ -424,7 +424,7 @@
     background: var(--bg2);
     color: var(--text);
     font-size: 0.9rem;
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     transition: border-color var(--trans), background var(--trans);
     outline: none;
   }
@@ -466,14 +466,14 @@
     padding: 9px 20px; border-radius: 20px;
     border: 1px solid var(--border);
     background: transparent; color: var(--text2);
-    font-size: 0.85rem; font-family: 'CreamFont', serif;
+    font-size: 0.85rem; font-family: var(--app-font);
     transition: background var(--trans), border-color var(--trans);
   }
   .btn-secondary:hover { background: var(--bg3); border-color: var(--text3); }
   .btn-danger {
     padding: 9px 20px; border-radius: 20px;
     background: var(--danger); color: #fff;
-    font-size: 0.85rem; font-family: 'CreamFont', serif;
+    font-size: 0.85rem; font-family: var(--app-font);
     transition: opacity var(--trans);
   }
   .btn-danger:hover { opacity: 0.8; }
@@ -696,7 +696,7 @@
     padding: 7px 12px; border-radius: 20px;
     border: 1px solid var(--border);
     background: var(--surface); color: var(--text);
-    font-size: 0.85rem; font-family: 'CreamFont', serif;
+    font-size: 0.85rem; font-family: var(--app-font);
     cursor: pointer;
     transition: border-color var(--trans), background var(--trans);
     white-space: nowrap;
@@ -716,7 +716,7 @@
     display: flex; align-items: center; gap: 8px;
     width: 100%; padding: 10px 14px;
     font-size: 0.85rem; color: var(--text2);
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     transition: background var(--trans), color var(--trans);
     text-align: left;
   }
@@ -772,7 +772,7 @@
     width: 90px; padding: 8px 10px;
     border-radius: var(--radius-sm); border: 1px solid var(--border);
     background: var(--bg2); color: var(--text); font-size: 0.88rem;
-    font-family: 'CreamFont', serif; outline: none;
+    font-family: var(--app-font); outline: none;
     transition: border-color var(--trans);
   }
   .log-input-sm:focus { border-color: var(--accent); }
@@ -1363,8 +1363,14 @@
     display: flex; align-items: center; justify-content: center; border-radius: 4px;
   }
   .costar-feature img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .costar-list { flex: 1; min-width: 0; margin: 0; padding: 0 0 0 1.9em; columns: 2; column-gap: 14px; font-size: 0.86rem; color: var(--text3); }
-  .costar-list li { break-inside: avoid; line-height: 1.5; padding: 2px 0; }
+  .costar-list { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; font-size: 0.86rem; color: var(--text3); }
+  .costar-list.wide { grid-template-columns: minmax(0, 1fr); }
+  .costar-list li { display: flex; align-items: baseline; gap: 4px; min-width: 0; line-height: 1.5; padding: 2px 0; }
+  .costar-no { flex: 0 0 1.7em; text-align: right; font-variant-numeric: tabular-nums; }
+  .costar-list li .pp-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .costar-list.wide li .pp-link { white-space: normal; }
+  .costar-list li .costar-n { flex-shrink: 0; margin-left: 2px; }
   .costar-list li::marker { font-variant-numeric: tabular-nums; }
   .costar-n { margin-left: 4px; font-size: 0.7rem; color: var(--text3); }
 
@@ -1518,7 +1524,6 @@
   .cover-tile.broken { outline-color: #b97a6e; }
   .costar-list .pp-link { text-align: left; }
   .costar-list li { overflow-wrap: anywhere; }
-  .costar-list.wide { columns: 1; }
 
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1671,7 +1676,7 @@
   .shelf-toggle-btn {
     padding: 7px 18px; font-size: 0.82rem;
     color: var(--text2); background: var(--surface);
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
     transition: background var(--trans), color var(--trans);
   }
   .shelf-toggle-btn.active { background: var(--accent); color: #fff; }
@@ -1811,7 +1816,7 @@
     flex-shrink: 0; padding: 5px 12px; border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--surface); color: var(--text2);
-    font-size: 0.8rem; font-family: 'CreamFont', serif;
+    font-size: 0.8rem; font-family: var(--app-font);
     cursor: pointer; white-space: nowrap;
     transition: background var(--trans), border-color var(--trans), color var(--trans);
   }
@@ -1835,7 +1840,7 @@
     flex: 1; padding: 5px 10px;
     border-radius: var(--radius-sm); border: 1px solid var(--border);
     background: var(--surface); color: var(--text);
-    font-size: 0.82rem; font-family: 'CreamFont', serif; outline: none;
+    font-size: 0.82rem; font-family: var(--app-font); outline: none;
     transition: border-color var(--trans);
   }
   .cast-nation-input:focus { border-color: var(--accent); }
@@ -1882,7 +1887,7 @@
   .cal-picker-btn {
     padding: 3px 10px; border-radius: 12px; font-size: 0.82rem;
     border: 1px solid var(--border); background: var(--bg2); color: var(--text);
-    font-family: 'CreamFont', serif; cursor: pointer;
+    font-family: var(--app-font); cursor: pointer;
     transition: border-color var(--trans), background var(--trans);
   }
   .cal-picker-btn:hover { border-color: var(--accent); }
@@ -1901,7 +1906,7 @@
     font-size: 0.78rem; color: var(--text2); cursor: pointer;
     border: 1px solid transparent;
     transition: background var(--trans), color var(--trans);
-    font-family: 'CreamFont', serif; background: none;
+    font-family: var(--app-font); background: none;
   }
   .cal-month-btn:hover { background: var(--bg3); color: var(--text); }
   .cal-month-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -2049,7 +2054,7 @@
     box-shadow: 0 4px 16px var(--shadow2);
     cursor: pointer; border: none; z-index: 150;
     transition: transform var(--trans), opacity var(--trans), background var(--trans);
-    font-family: 'CreamFont', serif;
+    font-family: var(--app-font);
   }
   .fab:hover { transform: scale(1.1); opacity: 0.9; }
   .fab:active { transform: scale(0.95); }
@@ -2103,7 +2108,7 @@
     position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
     background: var(--accent); color: #fff;
     border: none; border-radius: 14px; padding: 4px 12px;
-    font-size: 0.78rem; font-family: 'CreamFont', serif; cursor: pointer;
+    font-size: 0.78rem; font-family: var(--app-font); cursor: pointer;
     transition: opacity var(--trans);
   }
   .wish-add-btn:hover { opacity: 0.85; }
@@ -2195,7 +2200,7 @@
     border: 1px solid var(--border); cursor: pointer;
     transition: border-color var(--trans), background var(--trans);
     font-size: 0.82rem; color: var(--text2);
-    font-family: 'CreamFont', serif; background: var(--bg2);
+    font-family: var(--app-font); background: var(--bg2);
   }
   .theme-grid-item:hover { border-color: var(--accent); color: var(--text); }
   .theme-grid-item.active { border-color: var(--accent); color: var(--accent); font-weight: 500; background: var(--bg3); }
@@ -2291,7 +2296,7 @@
   .borrow-actions { display: flex; gap: 8px; margin-top: 2px; }
   .borrow-btn {
     padding: 5px 14px; border-radius: 14px; font-size: 0.78rem;
-    font-family: 'CreamFont', serif; cursor: pointer;
+    font-family: var(--app-font); cursor: pointer;
     transition: opacity var(--trans);
   }
   .borrow-btn.primary { background: var(--accent); color: #fff; border: none; }
@@ -2310,6 +2315,16 @@
   .borrow-section-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
   /* ── Font size ── */
+  :root { --app-font: 'CreamFont', serif; }
+  html[data-font="sans"]   { --app-font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif; }
+  html[data-font="system"] { --app-font: system-ui, -apple-system, 'Roboto', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+  html[data-font="serif"]  { --app-font: 'Noto Serif TC', 'Songti TC', serif; }
+  html[data-font="sans"] body, html[data-font="system"] body { letter-spacing: 0.01em; }
+  .font-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .font-btn { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; text-align: left; color: var(--text2); background: none; cursor: pointer; }
+  .font-btn.active { border-color: var(--accent); background: var(--bg3); color: var(--accent); }
+  .font-btn b { display: block; font-size: 1.05rem; font-weight: 500; margin-bottom: 2px; color: var(--text); }
+  .font-btn span { font-size: 0.72rem; }
   html[data-fontsize="xs"]  { font-size: 12px; }
   html[data-fontsize="sm"]  { font-size: 14px; }
   html[data-fontsize="md"]  { font-size: 16px; }
@@ -2319,7 +2334,7 @@
   .fontsize-btn {
     flex: 1; padding: 8px 4px; border-radius: var(--radius-sm);
     border: 1px solid var(--border); background: var(--bg2);
-    color: var(--text2); cursor: pointer; font-family: 'CreamFont', serif;
+    color: var(--text2); cursor: pointer; font-family: var(--app-font);
     text-align: center; transition: border-color var(--trans), background var(--trans), color var(--trans);
     display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
@@ -2355,7 +2370,7 @@
   .author-view-btn {
     padding: 5px 12px; border-radius: 14px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text2); font-size: 0.78rem;
-    font-family: 'CreamFont', serif; cursor: pointer;
+    font-family: var(--app-font); cursor: pointer;
     display: flex; align-items: center; gap: 4px;
     transition: border-color var(--trans), color var(--trans);
   }
@@ -2373,7 +2388,7 @@
   }
   .autocomplete-item {
     padding: 9px 12px; font-size: 0.85rem; color: var(--text);
-    cursor: pointer; font-family: 'CreamFont', serif;
+    cursor: pointer; font-family: var(--app-font);
     transition: background var(--trans);
   }
   .autocomplete-item:hover { background: var(--bg3); }
@@ -2435,7 +2450,7 @@
   .isbn-btn {
     padding: 0 18px; border-radius: var(--radius-sm);
     background: var(--accent); color: #fff; border: none;
-    font-size: 0.85rem; font-family: 'CreamFont', serif; cursor: pointer;
+    font-size: 0.85rem; font-family: var(--app-font); cursor: pointer;
     white-space: nowrap; transition: opacity var(--trans);
     flex-shrink: 0;
   }
@@ -2450,7 +2465,7 @@
   .bookshelf-sort-btn {
     padding: 5px 14px; border-radius: 14px; font-size: 0.78rem;
     border: 1px solid var(--border); background: var(--surface); color: var(--text2);
-    font-family: 'CreamFont', serif; cursor: pointer;
+    font-family: var(--app-font); cursor: pointer;
     transition: border-color var(--trans), background var(--trans), color var(--trans);
   }
   .bookshelf-sort-btn:hover { border-color: var(--accent); }
@@ -2716,7 +2731,7 @@
   .book3d-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
   .book3d-btn {
     padding: 7px 0; border-radius: 14px; border: none;
-    font-size: 0.8rem; font-family: 'CreamFont', serif; cursor: pointer;
+    font-size: 0.8rem; font-family: var(--app-font); cursor: pointer;
     text-align: center; transition: opacity var(--trans);
   }
   .book3d-btn.primary { background: var(--accent); color: #fff; }
@@ -3822,8 +3837,9 @@ function CastNationEditor({ castStr, db }) {
     const pid = encodeURIComponent(name).replace(/%/g, '_');
     await setDoc(doc(db, 'people', pid), { name, nationality: nat, gender: gen }, { merge: true });
     // Save new nationality to known list
-    if (nat && !knownNations.includes(nat)) {
-      const newList = [...knownNations, nat];
+    const fresh = splitNations(nat).filter(x => !knownNations.includes(x));
+    if (fresh.length) {
+      const newList = [...knownNations, ...fresh];
       setKnownNations(newList);
       await setDoc(doc(db, '_meta', 'nationalities'), { list: newList });
     }
@@ -3831,9 +3847,12 @@ function CastNationEditor({ castStr, db }) {
     setTimeout(() => setSaved(s => ({ ...s, [name]: false })), 1500);
   };
 
+  // 點國籍是「加入／移除」，可以同時有好幾個
   const selectNation = (name, nat) => {
-    setNations(n => ({ ...n, [name]: nat }));
-    handleSave(name, nat, undefined);
+    const cur = splitNations(nations[name]);
+    const next = joinNations(cur.includes(nat) ? cur.filter(x => x !== nat) : [...cur, nat]);
+    setNations(n => ({ ...n, [name]: next }));
+    handleSave(name, next, undefined);
     setCustomInput(c => ({ ...c, [name]: false }));
   };
 
@@ -3841,7 +3860,7 @@ function CastNationEditor({ castStr, db }) {
 
   // Common preset nationalities
   const PRESETS = ['韓國', '日本', '台灣', '中國', '美國', '英國', '泰國'];
-  const allOptions = [...new Set([...PRESETS, ...knownNations])];
+  const allOptions = [...new Set([...PRESETS, ...knownNations.flatMap(splitNations)])];
 
   return React.createElement('div', { className: 'cast-nation-panel' },
     React.createElement('div', { style: { fontSize: '0.75rem', color: 'var(--text3)', marginBottom: '6px' } }, '快速設定演員資料'),
@@ -3860,10 +3879,10 @@ function CastNationEditor({ castStr, db }) {
               style: {
                 padding: '3px 10px', borderRadius: '12px', fontSize: '0.75rem',
                 border: '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit',
-                background: nations[name] === n ? 'var(--accent)' : 'var(--bg2)',
-                color:      nations[name] === n ? '#fff'          : 'var(--text2)',
+                background: splitNations(nations[name]).includes(n) ? 'var(--accent)' : 'var(--bg2)',
+                color:      splitNations(nations[name]).includes(n) ? '#fff'          : 'var(--text2)',
               },
-              onClick: () => selectNation(name, nations[name] === n ? '' : n)
+              onClick: () => selectNation(name, n)
             }, n)
           ),
           /* custom input toggle */
@@ -6544,6 +6563,17 @@ const AWARD_PICKER = ['金馬獎', '金鐘獎', '金曲獎', '台北電影獎', 
   '亞洲電影大獎', '亞洲電視大獎', '全球OTT大獎', '奧斯卡金像獎', '艾美獎', '金球獎', 'BAFTA', '美國演員獎', '坎城影展', '威尼斯影展', '柏林影展', '多倫多影展'];
 
 /* ── 角色名輸入：每位演員一行，可填他在這部劇裡演誰 ── */
+/* 國籍可以多選，存成「台灣、美國」 */
+const splitNations = v => String(v || '').split(/[、,，\/／]+/).map(t => t.trim()).filter(Boolean);
+const joinNations = arr => [...new Set(arr)].join('、');
+const ageOf = bd => {
+  const m = String(bd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const now = new Date();
+  let a = now.getFullYear() - +m[1];
+  if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) a--;
+  return a >= 0 && a < 130 ? a : null;
+};
 /* 戲份：沒標就是主演 */
 const BILLING = { main: '主演', support: '配角', special: '特別出演' };
 const BILLING_ORDER = { main: 0, support: 1, special: 2 };
@@ -6708,6 +6738,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
   // Load saved data from Firestore
   const [photoUrl, setPhotoUrl]       = useState('');
   const [nationality, setNationality] = useState('');
+  const [birthday, setBirthday] = useState('');
   const [gender, setGender]             = useState('');
   const [editingGender, setEditingGender] = useState(false);
   const [genderInput, setGenderInput]   = useState('');
@@ -6726,6 +6757,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
     setPhotoUrl(cached.photoUrl || '');
     setPhotoPos(avatarPos(cached));
     setNationality(cached.nationality || '');
+    setBirthday(cached.birthday || '');
     setGender(cached.gender || '');
   }, [personId]);
   useEffect(() => {
@@ -6734,6 +6766,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
         setPhotoUrl(snap.data().photoUrl || '');
         setPhotoPos(avatarPos(snap.data()));
         setNationality(snap.data().nationality || '');
+        setBirthday(snap.data().birthday || '');
         setGender(snap.data().gender || '');
       }
     }, () => {});
@@ -6791,7 +6824,7 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
   return React.createElement('div', { className: 'modal-overlay fs-overlay', onClick: e => e.target === e.currentTarget && onClose() },
     React.createElement('div', { className: 'modal person-modal' },
       editing && React.createElement(PersonEditModal, {
-        name: person.name, personId, photoUrl, photoPos, nationality, gender, peopleData,
+        name: person.name, personId, photoUrl, photoPos, nationality, gender, birthday, peopleData,
         onClose: () => setEditing(false)
       }),
       React.createElement('div', { className: 'pp-hero' },
@@ -6819,8 +6852,10 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
               roleCounts.map(([r, n]) => React.createElement('button', { key: r, className: 'pp-role' + (r === role ? ' on' : ''), onClick: () => onRole(r) },
                 r, React.createElement('span', null, n))))
           : React.createElement('div', { className: 'author-count' }, role + '・共 ' + person.dramas.length + ' 部'),
-        (nationality || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
-          nationality && React.createElement('span', null, nationality),
+        (nationality || birthday || (gender && gender !== '不明')) && React.createElement('div', { className: 'pp-meta' },
+          splitNations(nationality).map(n => React.createElement('span', { key: n }, n)),
+          birthday && React.createElement('span', null,
+            birthday.slice(0, 4) + '/' + (+birthday.slice(5, 7)) + '/' + (+birthday.slice(8, 10)) + (ageOf(birthday) != null ? `・${ageOf(birthday)} 歲` : '')),
           gender && gender !== '不明' && React.createElement('span', null, gender))
       ),
       React.createElement(StatLine, { items: [
@@ -6839,7 +6874,8 @@ function PersonPage({ person, role, onClose, onDramaClick, db, peopleData = {}, 
 }
 
 /* ── 人物資料編輯：照片、頭像範圍、國籍、性別一次改完 ── */
-function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gender, peopleData = {}, onClose }) {
+function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gender, birthday = '', peopleData = {}, onClose }) {
+  const [bday, setBday] = useState(birthday || '');
   const [photo, setPhoto] = useState(photoUrl || '');
   const [pos, setPos] = useState(photoPos || AVATAR_DEFAULT);
   const [nation, setNation] = useState(nationality || '');
@@ -6848,7 +6884,7 @@ function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gend
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const PRESETS = ['韓國', '日本', '台灣', '中國', '美國', '英國', '泰國'];
-  const known = Object.values(peopleData).map(d => d.nationality).filter(Boolean);
+  const known = Object.values(peopleData).flatMap(d => splitNations(d.nationality));
   const nations = [...new Set([...PRESETS, ...known])];
   const pick = async e => {
     const f = e.target.files[0]; e.target.value = '';
@@ -6860,7 +6896,7 @@ function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gend
   const save = async () => {
     setSaving(true);
     try {
-      const data = { name, nationality: nation.trim(), gender: gen,
+      const data = { name, nationality: joinNations(splitNations(nation)), gender: gen, birthday: bday,
         photoX: Math.round(pos.x * 10) / 10, photoY: Math.round(pos.y * 10) / 10, photoZoom: Math.round(pos.z * 100) / 100 };
       if (photo !== photoUrl) data.photoUrl = photo;
       await setDoc(doc(db, 'people', personId), data, { merge: true });
@@ -6895,13 +6931,24 @@ function PersonEditModal({ name, personId, photoUrl, photoPos, nationality, gend
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '國籍'),
           React.createElement('div', { className: 'quick-picks', style: { marginTop: 0, marginBottom: '8px' } },
-            nations.map(n => chip(n, nation === n, () => setNation(nation === n ? '' : n)))),
-          React.createElement('input', { className: 'form-input', value: nation, onChange: e => setNation(e.target.value), placeholder: '或自己輸入' })
+            nations.map(n => chip(n, splitNations(nation).includes(n), () => {
+              const cur = splitNations(nation);
+              setNation(joinNations(cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n]));
+            }))),
+          React.createElement('input', { className: 'form-input', value: nation, onChange: e => setNation(e.target.value), placeholder: '可以選好幾個，或自己輸入（用、分開）' })
         ),
         React.createElement('div', { className: 'form-group' },
           React.createElement('label', null, '性別'),
           React.createElement('div', { className: 'quick-picks', style: { marginTop: 0 } },
             ['男', '女', '不明'].map(g => chip(g, gen === g, () => setGen(gen === g ? '' : g))))
+        ),
+        React.createElement('div', { className: 'form-group' },
+          React.createElement('label', null, '生日'),
+          React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+            React.createElement('input', { type: 'date', className: 'form-input', style: { flex: '0 1 200px' }, value: bday, min: '1900-01-01', max: todayStr(),
+              onChange: e => setBday(e.target.value) }),
+            ageOf(bday) != null && React.createElement('span', { style: { color: 'var(--text2)', fontSize: '0.85rem' } }, `今年 ${ageOf(bday)} 歲`),
+            bday && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setBday(''), 'aria-label': '清除生日' }, '✕'))
         )
       ),
       React.createElement('div', { className: 'form-actions' },
@@ -7059,10 +7106,16 @@ function CoStars({ person, role, peopleData, onPerson, onOpenWork, selfPhoto, se
               topData.photoUrl
                 ? React.createElement('img', { src: topData.photoUrl, alt: '', style: { objectPosition: `${avatarPos(topData).x}% ${avatarPos(topData).y}%` } })
                 : React.createElement('span', null, top.charAt(0))),
-            React.createElement('ol', { className: 'costar-list' + (list.some(n => n.length > 6 && /[A-Za-z]/.test(n)) ? ' wide' : '') },
-              list.slice(0, LIMIT).map(n => React.createElement('li', { key: n },
-                React.createElement('button', { className: 'pp-link', onClick: () => setPick(n) }, n),
-                count[n] > 1 && React.createElement('span', { className: 'costar-n' }, '×' + count[n]))))
+            (() => {
+              const shown = list.slice(0, LIMIT);
+              const wide = shown.some(n => n.length > 6 && /[A-Za-z]/.test(n));
+              const rows = wide ? shown.length : Math.ceil(shown.length / 2);
+              return React.createElement('ol', { className: 'costar-list' + (wide ? ' wide' : ''), style: { gridTemplateRows: `repeat(${rows}, auto)` } },
+                shown.map((n, i) => React.createElement('li', { key: n },
+                  React.createElement('span', { className: 'costar-no' }, (i + 1) + '.'),
+                  React.createElement('button', { className: 'pp-link', onClick: () => setPick(n) }, n),
+                  count[n] > 1 && React.createElement('span', { className: 'costar-n' }, '×' + count[n]))));
+            })()
           )
         );
       })
@@ -7283,11 +7336,11 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     return { name, dramas, nationality: peopleData[pid]?.nationality || '', gender: peopleData[pid]?.gender || '' };
   }).sort((a,b) => b.dramas.length - a.dramas.length);
   const peopleListRaw = peopleTab === 'director' ? directorList : peopleTab === 'writer' ? writerList : castList;
-  const allNations = ['all', ...new Set(peopleListRaw.map(p => p.nationality).filter(Boolean))];
+  const allNations = ['all', ...new Set(peopleListRaw.flatMap(p => splitNations(p.nationality)))];
   const allGenders = ['all', ...new Set(peopleListRaw.map(p => p.gender).filter(Boolean))];
   const peopleList = peopleListRaw.filter(p => {
     const matchSearch = !peopleSearch || p.name.includes(peopleSearch);
-    const matchNation = nationFilter === 'all' || p.nationality === nationFilter;
+    const matchNation = nationFilter === 'all' || splitNations(p.nationality).includes(nationFilter);
     const matchGender = genderFilter === 'all' || p.gender === genderFilter;
     return matchSearch && matchNation && matchGender;
   });
@@ -9706,6 +9759,7 @@ function App() {
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [fontSize, setFontSize] = useState(() => localStorage.getItem('fontSize') || 'sm');
+  const [appFont, setAppFont] = useState(() => readPref('appFont', 'cream'));
   const [showNavMenu, setShowNavMenu] = useState(false);
   const [shelfView, setShelfView] = useState('books'); // 'books' | 'series' | 'wishlist'
   const [showAuthorView, setShowAuthorView] = useState(false);
@@ -9726,6 +9780,19 @@ function App() {
     document.documentElement.setAttribute('data-fontsize', fontSize);
     localStorage.setItem('fontSize', fontSize);
   }, [fontSize]);
+
+  /* 字體：黑體、宋體需要時才去載入 Google Fonts */
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font', appFont);
+    writePref('appFont', appFont);
+    const need = { sans: 'Noto+Sans+TC:wght@400;500;700', serif: 'Noto+Serif+TC:wght@400;500;700' }[appFont];
+    if (need && !document.getElementById('font-' + appFont)) {
+      const l = document.createElement('link');
+      l.id = 'font-' + appFont; l.rel = 'stylesheet';
+      l.href = `https://fonts.googleapis.com/css2?family=${need}&display=swap`;
+      document.head.appendChild(l);
+    }
+  }, [appFont]);
 
   useEffect(() => {
     if (!showThemePicker) return;
@@ -10093,6 +10160,19 @@ function App() {
         ),
         /* Font size section */
         React.createElement('div', { className: 'settings-section' },
+          React.createElement('div', { className: 'settings-section-title' }, '字體'),
+          React.createElement('div', { className: 'font-grid' },
+            [
+              { id: 'cream',  label: '凝書體', note: '原本的字體',  ff: "'CreamFont', serif" },
+              { id: 'sans',   label: '思源黑體', note: '像 Netflix、KKTV 那種', ff: "'Noto Sans TC', sans-serif" },
+              { id: 'system', label: '手機內建', note: '最清楚、載入最快', ff: 'system-ui, sans-serif' },
+              { id: 'serif',  label: '思源宋體', note: '有書卷感的明體', ff: "'Noto Serif TC', serif" },
+            ].map(f => React.createElement('button', { key: f.id, className: 'font-btn' + (appFont === f.id ? ' active' : ''), onClick: () => setAppFont(f.id) },
+              React.createElement('b', { style: { fontFamily: f.ff } }, f.label),
+              React.createElement('span', null, f.note)))
+          )
+        ),
+        React.createElement('div', { className: 'settings-section' },
           React.createElement('div', { className: 'settings-section-title' }, '字體大小'),
           React.createElement('div', { className: 'fontsize-grid' },
             [
@@ -10226,6 +10306,7 @@ function App() {
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
 
+try { document.documentElement.setAttribute('data-font', localStorage.getItem('appFont') || 'cream'); } catch (e) {}
 /* 有地方出錯時，不要整個畫面變空白，而是顯示提示和重新整理按鈕 */
 class ErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
