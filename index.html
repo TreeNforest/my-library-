@@ -1531,6 +1531,62 @@
   .costar-list .pp-link { text-align: left; }
   .costar-list li { overflow-wrap: anywhere; }
 
+
+  /* 獎項篩選 */
+  .award-filter { align-items: flex-start; }
+  .award-filter-body { flex: 1; min-width: 0; }
+  .af-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; margin-bottom: 8px; }
+  .af-cer { border: 1px solid var(--border); border-radius: 8px; padding: 5px 2px 3px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 0.62rem; color: var(--text3); background: none; cursor: pointer; min-height: 52px; justify-content: flex-end; }
+  .af-cer span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .af-cer.on { border-color: var(--accent); background: var(--bg3); color: var(--text); }
+  .af-line { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 5px; }
+  .af-line small { font-size: 0.72rem; color: var(--text3); margin-right: 2px; }
+  .poster-row-title { display: flex; align-items: center; gap: 6px; }
+  .award-badge.on-poster .ceremony-trophy, .award-badge.on-poster img { height: 16px; }
+  /* 年度回顧 */
+  .yr-banner { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 14px; padding: 11px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface)); color: var(--text); font-size: 0.9rem; text-align: left; cursor: pointer; }
+  .yr-banner i:first-child { color: var(--accent); font-size: 1.2rem; }
+  .yr-banner span { flex: 1; } .yr-banner b { font-weight: 500; }
+  .yr-open-btn { margin-left: auto; margin-right: 8px; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 14px; padding: 3px 10px; background: none; }
+  .yr-overlay { z-index: 450; background: #1a1411; }
+  .yr-wrap { position: relative; width: 100%; max-width: 480px; margin: 0 auto; min-height: 100%; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 60px;
+    background: linear-gradient(165deg, #3b2a44 0%, #241c17 50%, #1a1411 100%); color: #f3e8d8; user-select: none; -webkit-user-select: none; }
+  .yr-dots { display: flex; gap: 4px; margin-bottom: 12px; } .yr-dots i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.18); } .yr-dots i.on { background: #f3e8d8; }
+  .yr-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .yr-year { background: rgba(255,255,255,0.08); color: #f3e8d8; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 4px 10px; font-family: inherit; }
+  .yr-close { position: static !important; color: #f3e8d8 !important; background: rgba(255,255,255,0.1) !important; }
+  .yr-page { animation: yrIn 0.35s ease; }
+  @keyframes yrIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .yr-kicker { font-size: 0.85rem; color: #e0b56e; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .yr-big { font-size: 1.6rem; line-height: 1.45; margin-bottom: 22px; } .yr-big.sm { font-size: 1.25rem; }
+  .yr-big b { font-size: 3.4rem; color: #f3d27a; font-weight: 500; }
+  .yr-stats { display: flex; gap: 10px; } .yr-stats div { flex: 1; background: rgba(255,255,255,0.07); border-radius: 12px; padding: 12px 6px; text-align: center; }
+  .yr-stats b { display: block; font-size: 1.6rem; font-weight: 500; } .yr-stats span { font-size: 0.78rem; color: #c4b29c; }
+  .yr-note { margin-top: 18px; font-size: 0.85rem; color: #c4b29c; line-height: 1.7; }
+  .yr-bars { display: flex; align-items: flex-end; gap: 5px; height: 150px; margin: 10px 0 34px; }
+  .yr-bars div { flex: 1; background: rgba(224,181,110,0.45); border-radius: 4px 4px 0 0; position: relative; }
+  .yr-bars div.on { background: #f3d27a; }
+  .yr-bars span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 0.65rem; color: #a8977f; }
+  .yr-posters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .yr-poster { border: none; background: none; padding: 0; color: #f3e8d8; font-family: inherit; text-align: left; cursor: pointer; }
+  .yr-poster img, .yr-ph { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; display: block; }
+  .yr-ph { background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; padding: 6px; text-align: center; }
+  .yr-poster span { display: block; font-size: 0.72rem; color: #c4b29c; margin-top: 4px; line-height: 1.4; }
+  .yr-binge { margin-top: 8px; } .yr-binge .yr-posters { grid-template-columns: 110px; }
+  .yr-actors { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin-top: 20px; }
+  .yr-actor { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .yr-actor b { font-weight: 500; } .yr-actor span { font-size: 0.78rem; color: #c4b29c; }
+  .yr-face { width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); }
+  .yr-actor.top .yr-face { width: 110px; height: 110px; border-color: #f3d27a; }
+  .yr-face-ph { display: flex; align-items: center; justify-content: center; font-size: 1.8rem; background: rgba(255,255,255,0.08); }
+  .yr-rank { list-style: none; padding: 0; margin: 0; } .yr-rank li { display: flex; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 1.1rem; }
+  .yr-rank b { color: #e0b56e; font-weight: 500; width: 1em; } .yr-rank span { flex: 1; } .yr-rank em { font-style: normal; font-size: 0.85rem; color: #c4b29c; }
+  .yr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; } .yr-tags span { border: 1px solid rgba(224,181,110,0.5); color: #e0b56e; border-radius: 14px; padding: 3px 12px; font-size: 0.85rem; }
+  .yr-sum { display: flex; flex-direction: column; gap: 12px; font-size: 1.15rem; margin-top: 14px; } .yr-sum b { color: #f3d27a; font-weight: 500; }
+  .yr-hint { position: absolute; bottom: 20px; right: 20px; font-size: 0.75rem; color: #8f7f6b; }
+
   /* ── Cinema log ── */
   .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-row-2 .form-group { min-width: 0; }
@@ -4056,8 +4112,156 @@ const AwardBadge = ({ item, className }) => {
   return React.createElement('span', {
     className: 'award-badge' + (wins ? ' won' : '') + (className ? ' ' + className : ''),
     title: wins ? `得獎 ${wins} 項` : `入圍 ${list.length} 項`
-  }, React.createElement(TrophyIcon, { won: wins > 0 }), wins ? wins : '入圍');
+  }, className && className.includes('on-poster') && topCeremony(item)
+      ? React.createElement(CeremonyTrophy, { ceremony: topCeremony(item), won: wins > 0, size: 16 })
+      : React.createElement(TrophyIcon, { won: wins > 0 }), wins ? wins : '入圍');
 };
+// 得獎最多的典禮（海報角落用它的獎座）
+const topCeremony = item => {
+  const c = {};
+  awardList(item).forEach(a => { const k = ceremonyKey(a.ceremony); c[k] = c[k] || { name: a.ceremony, w: 0, n: 0 }; a.result === 'won' ? c[k].w++ : c[k].n++; });
+  const best = Object.values(c).sort((a, b) => b.w - a.w || b.n - a.n)[0];
+  return best ? best.name : '';
+};
+
+/* ── 獎項類別：從獎項名稱判斷是作品、演技、導演還是劇本 ── */
+const awardCatOf = cat => {
+  const c = String(cat || '');
+  if (/編劇|劇本|脚本|剧本|극본|각본|screenplay|writ/i.test(c)) return 'writing';
+  if (/導演|导演|감독|direct/i.test(c)) return 'directing';
+  if (/主角|配角|演員|演员|演技|主演|助演|新人|男子|女子|男演|女演|人氣|연기|배우|actor|actress|performance|star/i.test(c)) return 'acting';
+  if (/戲劇|戏剧|節目|节目|作品|影片|長片|长片|電影|电影|劇集|剧集|連續劇|series|picture|film|drama|program|작품/i.test(c)) return 'work';
+  return 'other';
+};
+const AWARD_CATS = [['all', '全部'], ['work', '作品・戲劇'], ['acting', '演技'], ['directing', '導演'], ['writing', '劇本']];
+// 海報下方的小字：「金鐘 得獎 1・百想 入圍」
+const shortCer = c => String(c || '').replace(/藝術大賞|演技大賞|電影獎|影展|金像獎|大獎|國際|獎$/g, '') || c;
+const awardSummary = item => {
+  const g = {};
+  awardList(item).forEach(a => { const k = ceremonyKey(a.ceremony); (g[k] = g[k] || { c: a.ceremony, w: 0, n: 0 }); a.result === 'won' ? g[k].w++ : g[k].n++; });
+  return Object.values(g).sort((a, b) => b.w - a.w || b.n - a.n)
+    .map(x => shortCer(x.c) + (x.w ? ` 得獎 ${x.w}` : ' 入圍')).join('・');
+};
+
+/* ── 年度觀劇回顧：像限時動態一樣一頁一頁點 ── */
+function YearRecap({ items, logs, peopleData = {}, year: initYear, onClose, onOpen }) {
+  const years = [...new Set([
+    ...logs.filter(l => l.kind === 'dramas' && l.date).map(l => l.date.slice(0, 4)),
+    ...items.map(i => (i.finishedDate || '').slice(0, 4)).filter(Boolean),
+  ])].sort().reverse();
+  const [year, setYear] = useState(String(initYear));
+  const [page, setPage] = useState(0);
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const yLogs = logs.filter(l => l.kind === 'dramas' && (l.date || '').startsWith(year) && byId[l.parentId]);
+  const logCount = {};
+  yLogs.forEach(l => { logCount[l.parentId] = (logCount[l.parentId] || 0) + 1; });
+  // 算進今年：今年有觀看紀錄，或「看完日期」在今年。很久以前看完、沒填日期的不算
+  const works = items.filter(i => logCount[i.id] || (i.finishedDate || '').startsWith(year));
+  const movies = works.filter(isMovie), series = works.filter(w => !isMovie(w));
+  const eps = yLogs.filter(l => !isMovie(byId[l.parentId])).length;
+  const finished = works.filter(w => (w.finishedDate || '').startsWith(year) || yLogs.some(l => l.parentId === w.id && l.completed));
+  const rewatch = works.filter(w => (parseInt(w.watchCount) || 0) >= 2 && yLogs.some(l => l.parentId === w.id));
+  const months = Array(12).fill(0);
+  yLogs.forEach(l => { months[+l.date.slice(5, 7) - 1]++; });
+  works.filter(w => !logCount[w.id]).forEach(w => { months[+w.finishedDate.slice(5, 7) - 1]++; });
+  const maxM = Math.max(1, ...months);
+  const bestMonth = months.indexOf(Math.max(...months)) + 1;
+  const tally = (arr) => { const c = {}; arr.forEach(x => { if (x) c[x] = (c[x] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const actors = tally(works.flatMap(w => splitTags(w.cast).filter(n => workBilling(w, n) !== 'special'))).slice(0, 3);
+  const platforms = tally(works.flatMap(w => splitTags(w.platform))).slice(0, 3);
+  const types = tally(works.map(w => (w.type || '').trim())).slice(0, 3);
+  const genres = tally(works.flatMap(w => splitTags(w.genre))).slice(0, 4);
+  const binge = Object.entries(logCount).sort((a, b) => b[1] - a[1])[0];
+  const faves = works.filter(w => (w.rating || 0) >= 4.5).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 6);
+  const awarded = works.filter(w => awardWins(w) > 0).sort((a, b) => awardWins(b) - awardWins(a)).slice(0, 6);
+  const pid = n => encodeURIComponent(n).replace(/%/g, '_');
+  const posters = (list, cap) => React.createElement('div', { className: 'yr-posters' },
+    list.map(w => React.createElement('button', { key: w.id, className: 'yr-poster', onClick: e => { e.stopPropagation(); onOpen(w); } },
+      dramaCover(w) ? React.createElement('img', { src: dramaCover(w), alt: '' }) : React.createElement('div', { className: 'yr-ph' }, w.title),
+      React.createElement('span', null, cap ? cap(w) : w.title))));
+  const rank = (list, unit) => React.createElement('ol', { className: 'yr-rank' },
+    list.map(([k, n], i) => React.createElement('li', { key: k }, React.createElement('b', null, i + 1), React.createElement('span', null, k), React.createElement('em', null, n + unit))));
+
+  const pages = works.length === 0 ? [
+    React.createElement('div', { key: 'e', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, `${year} 觀劇回顧`),
+      React.createElement('div', { className: 'yr-big' }, '這一年還沒有紀錄'),
+      React.createElement('p', { className: 'yr-note' }, '回顧會算「有觀看紀錄」或「有填看完日期」的作品。之前看完的劇，可以在編輯裡補上看完日期。'))
+  ] : [
+    React.createElement('div', { key: 'p1', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, `${year} 觀劇回顧`),
+      React.createElement('div', { className: 'yr-big' }, '這一年你看了', React.createElement('br'), React.createElement('b', null, works.length), ' 部作品'),
+      React.createElement('div', { className: 'yr-stats' },
+        React.createElement('div', null, React.createElement('b', null, eps), React.createElement('span', null, '集')),
+        React.createElement('div', null, React.createElement('b', null, series.length), React.createElement('span', null, '部劇')),
+        React.createElement('div', null, React.createElement('b', null, movies.length), React.createElement('span', null, '部電影'))),
+      React.createElement('p', { className: 'yr-note' }, `其中看完 ${finished.length} 部${rewatch.length ? `，重看 ${rewatch.length} 部` : ''}。`)),
+    React.createElement('div', { key: 'p2', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, '月份分布'),
+      React.createElement('div', { className: 'yr-big sm' }, `${bestMonth} 月是你最常追劇的月份`),
+      React.createElement('div', { className: 'yr-bars' }, months.map((m, i) => React.createElement('div', { key: i, className: i + 1 === bestMonth ? 'on' : '', style: { height: Math.max(3, m / maxM * 100) + '%' } },
+        React.createElement('span', null, i + 1)))),
+      binge && byId[binge[0]] && React.createElement('div', { className: 'yr-binge' },
+        React.createElement('div', { className: 'yr-kicker' }, '看最多集的一部'),
+        posters([byId[binge[0]]], () => `${binge[1]} 筆紀錄`))),
+    actors.length > 0 && React.createElement('div', { key: 'p3', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, '最常陪你的演員'),
+      React.createElement('div', { className: 'yr-actors' }, actors.map(([n, c], i) => {
+        const p = peopleData[pid(n)] || {};
+        return React.createElement('div', { key: n, className: 'yr-actor' + (i === 0 ? ' top' : '') },
+          p.photoUrl ? React.createElement(Avatar, { src: p.photoUrl, pos: avatarPos(p), className: 'yr-face' }) : React.createElement('div', { className: 'yr-face yr-face-ph' }, n.charAt(0)),
+          React.createElement('b', null, n), React.createElement('span', null, `${c} 部`));
+      }))),
+    (platforms.length || types.length) && React.createElement('div', { key: 'p4', className: 'yr-page' },
+      types.length > 0 && React.createElement(React.Fragment, null, React.createElement('div', { className: 'yr-kicker' }, '最常看的類型'), rank(types, ' 部')),
+      platforms.length > 0 && React.createElement(React.Fragment, null, React.createElement('div', { className: 'yr-kicker', style: { marginTop: '22px' } }, '最常用的平台'), rank(platforms, ' 部')),
+      genres.length > 0 && React.createElement('div', { className: 'yr-tags' }, genres.map(([g]) => React.createElement('span', { key: g }, g)))),
+    faves.length > 0 && React.createElement('div', { key: 'p5', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, '這一年的最愛'),
+      posters(faves, w => '★ ' + w.rating)),
+    awarded.length > 0 && React.createElement('div', { key: 'p6', className: 'yr-page' },
+      React.createElement('div', { className: 'yr-kicker' }, '你看過的得獎作品'),
+      posters(awarded, w => awardSummary(w))),
+    React.createElement('div', { key: 'p7', className: 'yr-page yr-end' },
+      React.createElement('div', { className: 'yr-kicker' }, `${year} 年總結`),
+      React.createElement('div', { className: 'yr-sum' },
+        React.createElement('div', null, React.createElement('b', null, works.length), ' 部作品・', React.createElement('b', null, eps), ' 集'),
+        actors[0] && React.createElement('div', null, '最常看到 ', React.createElement('b', null, actors[0][0])),
+        platforms[0] && React.createElement('div', null, '最常打開 ', React.createElement('b', null, platforms[0][0])),
+        faves[0] && React.createElement('div', null, '最愛 ', React.createElement('b', null, '《' + faves[0].title + '》'))),
+      React.createElement('p', { className: 'yr-note' }, '可以截圖留念 📸')),
+  ].filter(Boolean);
+  const n = pages.length;
+  const go = d => setPage(p => Math.max(0, Math.min(n - 1, p + d)));
+  const tap = e => { const r = e.currentTarget.getBoundingClientRect(); go(e.clientX - r.left < r.width * 0.35 ? -1 : 1); };
+  return React.createElement('div', { className: 'modal-overlay fs-overlay yr-overlay' },
+    React.createElement('div', { className: 'yr-wrap', onClick: tap },
+      React.createElement('div', { className: 'yr-dots' }, pages.map((_, i) => React.createElement('i', { key: i, className: i <= page ? 'on' : '' }))),
+      React.createElement('div', { className: 'yr-top', onClick: e => e.stopPropagation() },
+        years.length > 1 ? React.createElement('select', { className: 'yr-year', value: year, onChange: e => { setYear(e.target.value); setPage(0); } },
+          years.map(y => React.createElement('option', { key: y, value: y }, y + ' 年'))) : React.createElement('span', null),
+        React.createElement('button', { className: 'modal-close yr-close', onClick: onClose, 'aria-label': '關閉' }, '✕')),
+      pages[Math.min(page, n - 1)],
+      React.createElement('div', { className: 'yr-hint' }, page < n - 1 ? '點右邊看下一頁 →' : '← 點左邊回上一頁')));
+}
+
+/* ── 獎項篩選：典禮（可複選）、結果、類別 ── */
+function AwardFilterBlock({ ceremonies, cers, setCers, result, setResult, cat, setCat }) {
+  const toggle = k => setCers(c => c.includes(k) ? c.filter(x => x !== k) : [...c, k]);
+  const chip = (on, label, onClick, key) => React.createElement('button', { key: key || label, className: 'filter-chip' + (on ? ' active' : ''), onClick }, label);
+  return React.createElement('div', { className: 'filter-row award-filter' },
+    React.createElement('span', { className: 'filter-label' }, '獎項'),
+    React.createElement('div', { className: 'award-filter-body' },
+      React.createElement('div', { className: 'af-grid' }, ceremonies.map(c => React.createElement('button', { key: c.key, className: 'af-cer' + (cers.includes(c.key) ? ' on' : ''), onClick: () => toggle(c.key) },
+        React.createElement(CeremonyTrophy, { ceremony: c.name, won: true, size: 24 }),
+        React.createElement('span', null, shortCer(c.name))))),
+      React.createElement('div', { className: 'af-line' },
+        React.createElement('small', null, '結果'),
+        chip(result === 'any', '不限', () => setResult('any')), chip(result === 'won', '得獎', () => setResult('won')), chip(result === 'nom', '入圍也算', () => setResult('nom'))),
+      React.createElement('div', { className: 'af-line' },
+        React.createElement('small', null, '類別'),
+        AWARD_CATS.map(([k, l]) => chip(cat === k, l, () => setCat(k), k)))));
+}
 
 // 劇的詳情頁：每個典禮一個獎座，旁邊是得獎數；只有入圍的顯示灰色獎座
 const DetailTrophies = ({ item }) => {
@@ -4934,6 +5138,7 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
     coverUrl: item?.coverUrl || '',
     watchCount: item?.watchCount || 0,
     releaseDate: item?.releaseDate || '',
+    finishedDate: item?.finishedDate || '',
     seriesName: item?.seriesName || '',
     season: item?.season || '',
   });
@@ -5103,13 +5308,20 @@ function DramaForm({ item, dramas = [], onClose, onSave, db }) {
               React.createElement('button', {
                 key: v, type: 'button',
                 className: 'status-tab' + (form.status === v ? ' active' : ''),
-                onClick: () => setForm(f => ({ ...f, status: v }))
+                // 選「看完」時，看完次數還是 0 就自動變 1
+                onClick: () => setForm(f => ({ ...f, status: v, watchCount: v === 'done' && !(parseInt(f.watchCount) > 0) ? 1 : f.watchCount }))
               },
                 React.createElement('i', { className: `ph-duotone ph-${s.icon}`, style: { marginRight: '4px', verticalAlign: 'middle' } }),
                 s.label
               )
             )
           ),
+          form.status === 'done' && React.createElement('div', { className: 'release-row' },
+            React.createElement('span', null, '看完日期'),
+            React.createElement('input', { type: 'date', className: 'form-input', value: form.finishedDate || '', max: todayStr(),
+              onChange: e => setForm(f => ({ ...f, finishedDate: e.target.value })) }),
+            form.finishedDate && React.createElement('button', { type: 'button', className: 'release-clear', onClick: () => setForm(f => ({ ...f, finishedDate: '' })), 'aria-label': '清除日期' }, '✕'),
+            React.createElement('em', null, form.finishedDate ? `會算進 ${form.finishedDate.slice(0, 4)} 年的年度回顧` : '很久以前看完、不記得就空著，不會算進年度回顧')),
           form.status === 'upcoming' && React.createElement('div', { className: 'release-row' },
             React.createElement('span', null, '上映日期'),
             React.createElement('input', { type: 'date', className: 'form-input', value: form.releaseDate || '',
@@ -7282,6 +7494,10 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const [platformFilter, setPlatformFilter] = useState('all');
   const [genreFilter, setGenreFilter]       = useState('all');
   const [awardFilter, setAwardFilter]       = useState('all');
+  const [awardCers, setAwardCers]   = useState([]);
+  const [awardResult, setAwardResult] = useState('any');
+  const [awardCat, setAwardCat]     = useState('all');
+  const [recapOpen, setRecapOpen]   = useState(false);
   // 篩選區可收起，記住開關狀態（預設收起）
   const [filtersOpen, setFiltersOpen] = useState(() => readPref('dramaFiltersOpen', '0') === '1');
   const toggleFilters = () => setFiltersOpen(o => { writePref('dramaFiltersOpen', o ? '0' : '1'); return !o; });
@@ -7292,9 +7508,11 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     yearFilter     !== 'all' && { key: 'y', label: yearFilter,     clear: () => setYearFilter('all') },
     platformFilter !== 'all' && { key: 'p', label: platformFilter, clear: () => setPlatformFilter('all') },
     genreFilter    !== 'all' && { key: 'g', label: genreFilter,    clear: () => setGenreFilter('all') },
-    awardFilter    !== 'all' && { key: 'a', label: '🏆 ' + awardFilter, clear: () => setAwardFilter('all') },
+    (awardCers.length > 0 || awardResult !== 'any' || awardCat !== 'all') && { key: 'a',
+      label: '🏆 ' + [awardCers.map(shortCer).join('/'), { won: '得獎', nom: '得獎或入圍' }[awardResult], awardCat !== 'all' && AWARD_CATS.find(c => c[0] === awardCat)[1]].filter(Boolean).join('・'),
+      clear: () => { setAwardCers([]); setAwardResult('any'); setAwardCat('all'); } },
   ].filter(Boolean);
-  const clearFilters = () => { setStatusFilter('all'); setTypeFilter('all'); setYearFilter('all'); setPlatformFilter('all'); setGenreFilter('all'); setAwardFilter('all'); };
+  const clearFilters = () => { setStatusFilter('all'); setTypeFilter('all'); setYearFilter('all'); setPlatformFilter('all'); setGenreFilter('all'); setAwardFilter('all'); setAwardCers([]); setAwardResult('any'); setAwardCat('all'); };
   const [view, setView]             = useState(() => readPref('dramaDefaultView', 'list'));
   // 劇集的檢視切換會自動記住，下次打開沿用
   const pickDramaView = v => { setView(v); writePref('dramaDefaultView', v); onDramaViewChange && onDramaViewChange(v); };
@@ -7358,6 +7576,12 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const allYears     = ['all', ...new Set(items.map(i => i.year ? String(i.year).trim() : '').filter(Boolean)).values()].sort((a,b) => a==='all'?-1:b-a);
   const allPlatforms = ['all', ...rankedValues(items, 'platform', true)];
   const allCeremonies = ['all', '有得獎', ...new Set(items.flatMap(i => awardList(i).map(a => a.ceremony)).filter(Boolean))];
+  // 片單裡出現過的典禮（同一個典禮只列一次），得獎多的排前面
+  const cerList = (() => {
+    const m = {};
+    items.forEach(i => awardList(i).forEach(a => { const k = ceremonyKey(a.ceremony); if (!k) return; m[k] = m[k] || { key: k, name: a.ceremony, n: 0 }; m[k].n++; }));
+    return Object.values(m).sort((a, b) => b.n - a.n);
+  })();
   const allGenres    = ['all', ...new Set(items.flatMap(i => (i.genre || '').split(/[,，]+/).map(g => g.trim()).filter(Boolean)))];
 
   // Build director & cast lists
@@ -7407,7 +7631,11 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     const matchStatus   = statusFilter   === 'all' || i.status === statusFilter;
     const matchYear     = yearFilter     === 'all' || String(i.year).trim() === yearFilter;
     const matchPlatform = platformFilter === 'all' || splitTags(i.platform).includes(platformFilter);
-    const matchAward    = awardFilter === 'all' || (awardFilter === '有得獎' ? awardWins(i) > 0 : awardList(i).some(a => a.ceremony === awardFilter));
+    const awardOn = awardCers.length > 0 || awardResult !== 'any' || awardCat !== 'all';
+    const matchAward = !awardOn || awardList(i).some(a =>
+      (awardResult !== 'won' || a.result === 'won')
+      && (!awardCers.length || awardCers.includes(ceremonyKey(a.ceremony)))
+      && (awardCat === 'all' || awardCatOf(a.category) === awardCat));
     const matchGenre    = genreFilter === 'all' || (i.genre || '').split(/[,，]+/).map(g => g.trim()).includes(genreFilter);
     return matchQ && matchType && matchStatus && matchYear && matchPlatform && matchGenre && matchAward;
   });
@@ -7425,6 +7653,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
     const rows = [];
     const add = (key, title, list, opts = {}) => { if (list.length) rows.push({ key, title, items: list, ...opts }); };
     add('watching', '繼續觀看', filtered.filter(i => i.status === 'watching'), { size: 'lg', mode: 'progress' });
+    add('award', '得過獎還沒看', filtered.filter(i => awardList(i).length > 0 && ['unwatched', 'wantwatch', 'upcoming'].includes(i.status || 'unwatched'))
+      .sort((a, b) => awardWins(b) - awardWins(a) || awardList(b).length - awardList(a).length), { size: 'lg', mode: 'award' });
     add('recent', '最近新增', filtered.slice(0, 20));
     add('want', '我的想看清單', filtered.filter(i => i.status === 'wantwatch'));
     add('upcoming', '即將上映', filtered.filter(i => i.status === 'upcoming')
@@ -7491,6 +7721,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
             mode === 'progress'
               ? (eps > 0 || totalEps > 0) && React.createElement('div', { className: 'poster-caption-sub' },
                   (isRewatch(item) ? `重看・` : '') + (totalEps ? `看到第 ${eps} 集・共 ${totalEps} 集` : `看到第 ${eps} 集`))
+              : mode === 'award'
+                ? React.createElement('div', { className: 'poster-caption-sub' }, awardSummary(item))
               : mode === 'release' && item.releaseDate
                 ? React.createElement('div', { className: 'poster-caption-sub' }, releaseLabel(item.releaseDate) + (daysUntil(item.releaseDate) > 0 ? `・還有 ${daysUntil(item.releaseDate)} 天` : ''))
                 : React.createElement('div', { className: 'poster-caption-sub' }, [item.type, item.year].filter(Boolean).join('・'))
@@ -7526,7 +7758,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
   const renderPosterRow = row =>
     React.createElement('section', { key: row.key, className: 'poster-row' },
       React.createElement('div', { className: 'poster-row-head' },
-        React.createElement('h3', { className: 'poster-row-title' }, row.title),
+        React.createElement('h3', { className: 'poster-row-title' },
+          row.key === 'award' && React.createElement(CeremonyTrophy, { ceremony: topCeremony(row.items[0]), won: true, size: 20 }), row.title),
         React.createElement('span', { className: 'poster-row-count' }, row.items.length + ' 部'),
         row.key === 'watching' && React.createElement('button', { className: 'cw-cal', onClick: () => setCalOpen(true) },
           React.createElement('i', { className: 'ph-duotone ph-calendar-dots' }), '觀看日曆')
@@ -7730,10 +7963,17 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
       allGenres.length > 1 && React.createElement(FilterRow, {
         label: '題材', options: allGenres, current: genreFilter, onSelect: setGenreFilter
       }),
-      allCeremonies.length > 2 && React.createElement(FilterRow, {
-        label: '獎項', options: allCeremonies, current: awardFilter, onSelect: setAwardFilter
+      cerList.length > 0 && React.createElement(AwardFilterBlock, {
+        ceremonies: cerList, cers: awardCers, setCers: setAwardCers, result: awardResult, setResult: setAwardResult, cat: awardCat, setCat: setAwardCat
       })
     ),
+    // 一、二月顯示去年的回顧入口
+    !loading && new Date().getMonth() < 2 && React.createElement('button', { className: 'yr-banner', onClick: () => setRecapOpen(true) },
+      React.createElement('i', { className: 'ph-duotone ph-sparkle' }),
+      React.createElement('span', null, React.createElement('b', null, `${new Date().getFullYear() - 1} 觀劇回顧`), ' 出爐了'),
+      React.createElement('i', { className: 'ph-bold ph-caret-right' })),
+    recapOpen && React.createElement(YearRecap, { items, logs: dramaLogs, peopleData, year: new Date().getFullYear() - (new Date().getMonth() < 11 ? 1 : 0),
+      onClose: () => setRecapOpen(false), onOpen: d => { setRecapOpen(false); setDetailItem(d); } }),
     loading
       ? React.createElement('div', { className: 'loading' }, React.createElement('div', { className: 'spinner' }), '載入中…')
       : filtered.length === 0
@@ -7760,6 +8000,8 @@ function DramaPage({ db, showToast, externalShowForm, onExternalFormClose, drama
       React.createElement('div', { className: 'modal' },
         React.createElement('div', { className: 'modal-header' },
           React.createElement('span', { className: 'modal-title' }, '觀看日曆'),
+          React.createElement('button', { className: 'yr-open-btn', onClick: () => { setCalOpen(false); setRecapOpen(true); } },
+            React.createElement('i', { className: 'ph-duotone ph-sparkle' }), '年度回顧'),
           React.createElement('button', { className: 'modal-close', onClick: () => setCalOpen(false) }, '✕')),
         React.createElement(DramaCalendar, { dramas: items, db })))
   ); /* end renderDramas */
